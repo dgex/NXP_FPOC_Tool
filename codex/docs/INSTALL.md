@@ -1,4 +1,4 @@
-# Install FPOC Workbench 0.9.0 and build your first application
+# Install FPOC Workbench 0.9.1 and build your first application
 
 ## Start with three messages
 
@@ -25,7 +25,7 @@ Follow the manual steps 1–7 on a development computer. The first example build
 ## 1. Download and extract the package
 
 1. Sign in to GitHub with an account that has access to the private repository. Review [the NXP notice](../NXP-NOTICE.md) and its license links before proceeding.
-2. Open [the 0.9.0 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.9.0) and select **FPOC-Workbench-0.9.0.zip** under Assets. The automatic GitHub source archives contain the repository checkout.
+2. Open [the 0.9.1 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.9.1) and select **FPOC-Workbench-0.9.1.zip** under Assets. The automatic GitHub source archives contain the repository checkout.
 3. Extract once into a short, writable location such as `C:/NXP/FPOC-Workbench` or `~/FPOC-Workbench`. Keep hidden directories. The selected NXP components are ready in `vendor/`. No Board Migrator download or installation is required.
 4. Open the folder containing **install.py**, **pyproject.toml** and **AGENTS.md** in your approved client. Open a terminal in that location. For a Git checkout, use the `codex/` subfolder.
 

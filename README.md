@@ -6,7 +6,7 @@ Develop MCX and i.MX RT proof-of-concept firmware from a matching MCUXpresso SDK
 
 ## Get the portable workbench
 
-[Download FPOC-Workbench-0.9.0.zip](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.9.0/FPOC-Workbench-0.9.0.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.9.0) · [Agent setup](codex/docs/CLIENTS.md) · [Architecture and tutorial](codex/README.md)
+[Download FPOC-Workbench-0.9.1.zip](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.9.1/FPOC-Workbench-0.9.1.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.9.1) · [Agent setup](codex/docs/CLIENTS.md) · [Architecture and tutorial](codex/README.md)
 
 ## Start with three messages
 

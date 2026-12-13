@@ -1,6 +1,6 @@
 # FPOC Workbench for MCX and i.MX RT
 
-[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.9.0/FPOC-Workbench-0.9.0.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.9.0) · [Agent setup](docs/CLIENTS.md) · [Workflow](#fpoc-workflow) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring)
+[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.9.1/FPOC-Workbench-0.9.1.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.9.1) · [Agent setup](docs/CLIENTS.md) · [Workflow](#fpoc-workflow) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring)
 
 **One ZIP contains the firmware CLI, five skills and the NXP components used by FPOC.** The installer, pin and clock checks, device tables and board document parsers work directly from `vendor/`. The package has no nested ZIP or migration workflow.
 
