@@ -1,0 +1,17 @@
+{
+  "name":"rt1170-display",
+  "goal":"Drive the RK055MHD091 from the M7 on MIMXRT1170-EVKB using RGB565. Confirm panel initialization and recurring LCDIFv2 vertical blank events, then inspect the test pattern visually.",
+  "sdk":"26.09.00",
+  "targets":[{
+    "role":"display", "profile":"rk055mhd091", "revision":"EVKB", "board":"evkbmimxrt1170@cm7", "config":"flexspi_nor_sdram_debug",
+    "seed":"driver_examples/lcdifv2/rgb565",
+    "resources":{"panel":["J48","MIPI_DSI","LCDIFv2"],"buffers":["SDRAM"]},
+    "review":"SDK 26.09.00 examples/_boards/evkbmimxrt1170/driver_examples/lcdifv2/lcdifv2_examples_readme.md and lcdifv2_support.h. Check actual EVKB revision, power and panel fit before running."
+  }],
+  "wiring":"RK055MHD091 at J48. Check EVKB power arrangement against the board readme. Use the on-board MCU-Link VCOM at 115200 8N1.",
+  "checks":[
+    {"id":"panel_init","unit":"flag","minimum":1,"maximum":1,"procedure":"Reset once during serial capture and require successful board display interface initialization."},
+    {"id":"vblank","unit":"events","minimum":120,"procedure":"Observe at least 120 LCDIFv2 vertical blank events after initialization."}
+  ],
+  "limitations":["LCDIFv2 events alone do not prove the panel shows the intended image. Record visual inspection separately before handoff.","No touch, sustained FPS, power or color accuracy claim."]
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "FPOC Feasibility"
+  short_description: "Check board support, wiring and resource conflicts"
+  default_prompt: "Use $fpoc-fit to review my proposed board, core and pin route."

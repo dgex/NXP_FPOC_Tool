@@ -1,0 +1,11 @@
+.venv/
+.local/
+output/
+.fpoc/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+briefs/

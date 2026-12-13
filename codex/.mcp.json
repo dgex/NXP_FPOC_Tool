@@ -1,0 +1,30 @@
+{
+  "mcpServers": {
+    "fpoc-sdk": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "--locked",
+        "fpoc",
+        "serve",
+        "sdk"
+      ]
+    },
+    "fpoc-lab": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "--locked",
+        "fpoc",
+        "serve",
+        "lab"
+      ]
+    },
+    "chipdocs": {
+      "type": "http",
+      "url": "https://mcp.gw.ext.nxp.com/mcp"
+    }
+  }
+}

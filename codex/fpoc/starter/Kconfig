@@ -1,0 +1,3 @@
+mainmenu "FPOC"
+source "${SdkRootDirPath}/Kconfig.mcuxpresso"
+osource "${SdkRootDirPath}/${project_board_port_path}/Kconfig"

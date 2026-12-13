@@ -1,0 +1,40 @@
+# Validation record
+
+Local Linux x86-64, SDK manifest v26.09.00, Arm GNU 16.2.0, west 1.5.0, CMake 4.5.1. The local validation installation is a selected subset of the SDK. It contains core, CMSIS, components, MCX and RT device support and selected example sources. Metadata is more extensive than installed applications. Other SDK versions, toolchains, client configurations and Windows hosts need independent validation.
+
+| Target | Local compile and link | Scope |
+| --- | --- | --- |
+| frdmmcxn947@cm33_core0 | Passed | Console starter and LPUART eDMA seed |
+| frdmmcxa156 | Passed | Independent console starter |
+| evkbmimxrt1060 | Passed | FlexSPI NOR console starter and independent CRC32 skill exercise |
+| evkbmimxrt1170@cm7 | Passed | LCDIFv2 RGB565 seed and RK055MHD091 test card with FlexSPI NOR and SDRAM |
+
+Build results are separate from hardware evidence. Check each project's live status. The CRC32 exercise compiled generated firmware and compared host output for ASCII 123456789 against 0xCBF43926. It exposed precision loss in the report that is covered by a regression test.
+
+## Local NXP checks on 13 December 2026
+
+The registered Board Migrator 1.0.0 ZIP supplied 379 device files and 39 board profiles. Both checked example projects compiled and linked. The FRDM-MCXN947 example checked P1_8 and P1_9, the 150 MHz boot configuration and the 12 MHz Flexcomm 4 console source. The MIMXRT1170-EVKB example checked LPUART1, three panel GPIOs and the 996 MHz M7 root. These frequencies come from static SDK evidence. The RT1170 binary matched the earlier hardware-tested image byte for byte. No board was reprogrammed during these checks.
+
+The 13-page FRDM-MCXN947 schematic 90818-MCXN947SH revision C returned R55 on page 7. Netlist and BOM tests used synthetic data. Physical connectivity and population remain unverified. ChipDocs was left unauthenticated for the local run.
+
+Config Tools 26.12.0.202612081616 ran in a Linux network namespace with no external network. Neither processor model was cached. The tool produced empty processor fields and no usable exports. Both generation attempts failed without publishing a candidate. A separate test exercised the original NXP generation script using a fixture executable that returned SDK files. Successful live generation still needs the corresponding processor and board data.
+
+## Repeat checks
+
+```sh
+uv run --locked pytest -q
+uv run --locked ruff check fpoc tests
+uv run --locked ruff format --check fpoc tests
+cc -Wall -Wextra -Werror -fsanitize=address,undefined tests/test_card.c -o /tmp/fpoc-card
+/tmp/fpoc-card > /tmp/fpoc-preview.ppm
+```
+
+The tests exercise both MCP services over stdio, example selection and import, numeric and malformed records, serial simulation, stale evidence, resource collisions, path restrictions, manifest integrity and deterministic packaging. The POSIX pseudoterminal test uses fixture firmware. The C test renders the same RGB565 pattern as the panel firmware. The [preview](display-preview.png) is a host render.
+
+The index recognized 1,812 example.yml files and skipped 221 files without usable board mappings or parseable metadata in the validation checkout. Use `uv run --locked fpoc find frdmmcxn947 "lpuart edma" --limit 1` to reproduce the context-size example. The CLI response was measured with wc -c and compared with examples/driver_examples/lpuart/edma_transfer/example.yml. This is a single query, with no measurement of billed tokens or end-to-end savings.
+
+## RT1170 hardware run on 13 December 2026
+
+The EVKB M7 and RK055MHD091 test used SDK 26.09.00 with the 64 MB QuadSPI flash algorithm, pyOCD 0.47.0 and MCU-Link CMSIS-DAP. The flash readback matched the 45,764-byte application image. After a physical reset the operator confirmed the visible card and running counter. A live diagnostic recording at 115200 8N1 contained panel_init 1 and vblank counts 120, 240 and 360. Two subsequent reads gave 1560 and 1680. Only the first three counts are in the measurement window. This validates basic display bring-up. It does not establish refresh rate or touch performance.
+
+The raw recording SHA-256 was `36eb0c4bdd4a5a71d4ebe834d762808ceffb7108d3892362a1a151ed347ed34f`. An initial debugger reset did not boot the application. See the [RT1170 procedure](RT1170.md) for recovery. The successful window came from a direct pySerial recording. It was registered locally against the verified build after adding the reset-byte handling. No successful hardware result is preloaded in new projects.

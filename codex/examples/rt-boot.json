@@ -1,0 +1,9 @@
+{
+  "name":"rt-boot",
+  "goal":"Demonstrate the i.MX RT1060 EVKB reaching the application and printing one structured record after reset.",
+  "sdk":"26.09.00",
+  "targets":[{"role":"evk","board":"evkbmimxrt1060","config":"flexspi_nor_debug"}],
+  "wiring":"Use the EVKB debug USB console per the SDK hello_world board readme. Confirm the exact board and boot switches before programming.",
+  "checks":[{"id":"boot_evk","procedure":"Open VCOM at 115200 8N1 and reset the board once. Observe the boot flag.","unit":"flag","minimum":1,"maximum":1}],
+  "limitations":["Confirms console startup only. No timing or peripheral performance claim."]
+}

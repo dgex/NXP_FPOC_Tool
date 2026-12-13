@@ -1,0 +1,9 @@
+{
+  "name":"mcx-edma",
+  "goal":"Use the installed SDK LPUART eDMA echo as a baseline, then compare ten 8-byte blocks with the host.",
+  "sdk":"26.09.00",
+  "targets":[{"role":"dut","board":"frdmmcxn947@cm33_core0","config":"debug","seed":"driver_examples/lpuart/edma_transfer"}],
+  "wiring":"Use the board's MCU-Link VCOM as the echo channel. Open at 115200 8N1 and reset during capture with --send-echo8.",
+  "checks":[{"id":"mismatches","procedure":"Compare ten 8-byte echoes with the sent blocks and count mismatches including timeouts.","unit":"errors","minimum":0,"maximum":0}],
+  "limitations":["Only verifies echo correctness on VCOM. No inter-board or timing claim."]
+}

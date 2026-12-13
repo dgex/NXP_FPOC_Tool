@@ -1,0 +1,47 @@
+"""Assemble the standalone Codex workspace only from the reviewed file list."""
+
+import hashlib
+import tomllib
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def package(root=ROOT):
+    meta = tomllib.loads((root / "pyproject.toml").read_text("utf8"))
+    version = meta["project"]["version"]
+    names = (root / "tools/package-files.txt").read_text("utf8").splitlines()
+    if len(names) != len(set(names)):
+        raise ValueError("Duplicate package entry")
+    dist = root / "dist"
+    dist.mkdir(exist_ok=True)
+    target = dist / f"FPOC-Codex-{version}.zip"
+    temp = target.with_suffix(".tmp")
+    with zipfile.ZipFile(temp, "w") as archive:
+        for name in sorted(names):
+            path = root / name
+            if (
+                not path.is_file()
+                or path.resolve() != path
+                or not path.is_relative_to(root)
+                or path.relative_to(root).as_posix() != name
+                or set(path.parts[len(root.parts) :])
+                & {".fpoc", ".local", ".venv", ".git", "output", "dist", "briefs", "__pycache__"}
+            ):
+                raise ValueError(f"Unexpected package file {name!r}")
+            entry = zipfile.ZipInfo("codex/" + name)
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+    temp.replace(target)
+    digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    target.with_suffix(".zip.sha256").write_text(
+        f"{digest}  {target.name}\n", encoding="ascii", newline="\n"
+    )
+    print(f"{len(names)} files    {digest}  {target.name}")
+    return target
+
+
+if __name__ == "__main__":
+    package()

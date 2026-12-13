@@ -1,0 +1,4 @@
+interface:
+  display_name: "FPOC Debug"
+  short_description: "Diagnose MCU boot and peripheral failures"
+  default_prompt: "Use $fpoc-debug to isolate the first failing step on this board."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "FPOC Firmware"
+  short_description: "Adapt an SDK baseline and build the FPOC firmware"
+  default_prompt: "Use $fpoc-firmware to implement and build my next FPOC milestone."

@@ -1,0 +1,73 @@
+{
+  "name": "rt1170-checked",
+  "goal": "Check the M7 boot clock and debug UART route for the RK055MHD091 display baseline.",
+  "sdk": "26.09.00",
+  "targets": [
+    {
+      "role": "display",
+      "profile": "rk055mhd091",
+      "revision": "EVKB",
+      "board": "evkbmimxrt1170@cm7",
+      "config": "flexspi_nor_sdram_debug",
+      "seed": "driver_examples/lcdifv2/rgb565",
+      "resources": {
+        "panel": [
+          "J48",
+          "MIPI_DSI",
+          "LCDIFv2"
+        ],
+        "buffers": [
+          "SDRAM"
+        ]
+      },
+      "review": "SDK 26.09.00 examples/_boards/evkbmimxrt1170/driver_examples/lcdifv2/lcdifv2_examples_readme.md and lcdifv2_support.h. Check actual EVKB revision, power and panel fit before running.",
+      "board_name": "MIMXRT1170-EVKB",
+      "package_id": "MIMXRT1176DVMAB",
+      "seed_pins": {
+        "GPIO_AD_24": "LPUART1_TXD",
+        "GPIO_AD_25": "LPUART1_RXD",
+        "GPIO_AD_02": "GPIO9_IO01",
+        "GPIO_AD_30": "GPIO9_IO29",
+        "GPIO_DISP_B2_15": "GPIO11_IO16"
+      },
+      "nxp": {
+        "part": "MIMXRT1176DVMAB",
+        "routes": {
+          "GPIO_AD_24": {
+            "ip": "LPUART1",
+            "signal": "TXD"
+          },
+          "GPIO_AD_25": {
+            "ip": "LPUART1",
+            "signal": "RXD"
+          },
+          "GPIO_AD_02": {
+            "ip": "GPIO9",
+            "signal": "gpio_io, 01"
+          },
+          "GPIO_AD_30": {
+            "ip": "GPIO9",
+            "signal": "gpio_io, 29"
+          },
+          "GPIO_DISP_B2_15": {
+            "ip": "GPIO11",
+            "signal": "gpio_io, 16"
+          }
+        },
+        "clocks": [
+          {
+            "id": "M7_CLK_ROOT.outFreq",
+            "hz": 996000000,
+            "config": "BOARD_BootClockRUN",
+            "core": true
+          }
+        ]
+      }
+    }
+  ],
+  "wiring": "RK055MHD091 at J48. Check EVKB power arrangement against the board readme. Use the on-board MCU-Link VCOM at 115200 8N1.",
+  "limitations": [
+    "LCDIFv2 events alone do not prove the panel shows the intended image. Record visual inspection separately before handoff.",
+    "No touch, sustained FPS, power or color accuracy claim."
+  ]
+}

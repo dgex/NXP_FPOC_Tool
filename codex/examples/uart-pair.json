@@ -1,0 +1,23 @@
+{
+  "name": "uart-pair",
+  "goal": "Compare external UART echo reliability for blocking, IRQ and eDMA on a fixed 256-byte PRBS payload at 115200 8N1. Example acceptance targets only.",
+  "sdk": "26.09.00",
+  "targets": [
+    {
+      "role": "master", "board": "frdmmcxn947@cm33_core0", "config": "debug",
+      "resources": {"bench": ["LPUART2", "P4_2", "P4_3"], "VCOM": ["LPUART4"]},
+      "review": "Candidate route from https://github.com/dgex/FPOC_Benchmark/blob/main/docs/UART_PIN_ROUTE.md. Check actual revision, R170/R171, clock and DMA selection. Avoid J5 sensor nets."
+    },
+    {
+      "role": "responder", "board": "frdmmcxa156", "config": "debug",
+      "resources": {"bench": ["LPUART1", "P3_20", "P3_21"]}
+    }
+  ],
+  "wiring": "Candidate on unmodified boards only. Master J1-4 TX to responder J5-3 RX, responder J5-4 TX to master J1-2 RX, common GND. Verify I/O levels and schematic revisions before connecting.",
+  "checks": [
+    {"id":"blocking_errors","procedure":"External blocking echo. Count corruptions, drops and timeouts in each 100-transfer window.","unit":"errors","minimum":0,"maximum":0,"samples":3},
+    {"id":"irq_errors","procedure":"Repeat identical external windows with interrupt-driven transfers.","unit":"errors","minimum":0,"maximum":0,"samples":3},
+    {"id":"dma_errors","procedure":"Repeat identical external windows with eDMA. Cross-check responder counters.","unit":"errors","minimum":0,"maximum":0,"samples":3}
+  ],
+  "limitations":["Use external wiring. Internal loopback cannot validate the responder.", "No sustained throughput or CPU claim."]
+}

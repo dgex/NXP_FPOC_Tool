@@ -1,0 +1,16 @@
+{
+  "name": "mcx-uart",
+  "goal": "Bring up the SDK polling echo on the on-board MCU-Link serial connection.",
+  "sdk": "26.09.00",
+  "targets": [{
+    "role": "main",
+    "board": "frdmmcxn947@cm33_core0",
+    "board_name": "FRDM-MCXN947",
+    "config": "debug",
+    "seed": "driver_examples/lpuart/polling",
+    "package_id": "MCXN947VDF",
+    "resources": {"VCOM": ["LPUART4", "P1_8", "P1_9"]},
+    "seed_pins": {"P1_8": "ALT2", "P1_9": "ALT2"}
+  }],
+  "wiring": "On-board MCU-Link VCOM only. No external TX or RX assumed."
+}
