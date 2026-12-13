@@ -1,0 +1,18 @@
+{
+  "board": "<same as brief>",
+  "soc": "<same as brief>",
+  "io_voltage_v": null,
+  "signals": [
+    {
+      "id": "console_tx",
+      "function": "Debug console TX (board default)",
+      "pin": "<MCU pin name as in the pin database, e.g. P1_9 / GPIO_AD_B0_12>",
+      "peripheral": "<instance, e.g. LP_FLEXCOMM4 / LPUART1>",
+      "signal": "<signal, e.g. LPFLEXCOMM_P1 / TX>",
+      "direction": "out",
+      "ext_device": "MCU-Link VCOM",
+      "use": "board_default"
+    }
+  ],
+  "waivers": []
+}

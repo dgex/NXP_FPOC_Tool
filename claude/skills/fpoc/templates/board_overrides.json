@@ -1,0 +1,17 @@
+{
+  "_comment": "Facts from the board SCHEMATIC / user guide only. Every entry cites its source (doc + page). Leave a section empty rather than guessing.",
+  "io_voltage_v": null,
+  "vref_v": null,
+  "max_pin_current_ma": null,
+  "headers": {
+    "_example_J1": {"1": "<MCU pin>", "2": "<MCU pin>"}
+  },
+  "onboard_devices": [
+    {"name": "<e.g. P3T1755 temp sensor>", "interface": "<I2C>", "pins": ["<pin>"], "address": "<0x48>", "source": "<schematic p.5>"}
+  ],
+  "reserved": [
+    {"pin": "<MCU pin>", "category": "<onboard_device|jumper|boot|power>", "severity": "ERROR", "reason": "<why>", "source": "<schematic p.x>"}
+  ],
+  "jumpers": [],
+  "notes": []
+}
