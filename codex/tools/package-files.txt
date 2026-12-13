@@ -4,6 +4,8 @@
 .agents/skills/fpoc-firmware/agents/openai.yaml
 .agents/skills/fpoc-fit/SKILL.md
 .agents/skills/fpoc-fit/agents/openai.yaml
+.agents/skills/fpoc-installer/SKILL.md
+.agents/skills/fpoc-installer/agents/openai.yaml
 .agents/skills/nxp-fpoc/SKILL.md
 .agents/skills/nxp-fpoc/agents/openai.yaml
 .codex/config.toml
@@ -11,6 +13,7 @@
 .mcp.json
 README.md
 docs/BENCH.md
+docs/INSTALL.md
 docs/NXP.md
 docs/RT1170.md
 docs/SETUP.md
@@ -32,6 +35,7 @@ fpoc/catalog.py
 fpoc/cli.py
 fpoc/environment.py
 fpoc/evidence.py
+fpoc/installer.py
 fpoc/nxp.py
 fpoc/panel/main.c
 fpoc/panel/pattern.h
@@ -42,10 +46,12 @@ fpoc/starter/CMakeLists.txt
 fpoc/starter/Kconfig
 fpoc/starter/main.c
 fpoc/starter/prj.conf
+fpoc/vendor.py
 pyproject.toml
 tests/test_board.py
-tests/test_cli.py
 tests/test_card.c
+tests/test_cli.py
+tests/test_installer.py
 tests/test_nxp.py
 tests/test_setup.py
 tests/test_workflow.py

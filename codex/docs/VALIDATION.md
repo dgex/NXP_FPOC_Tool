@@ -19,6 +19,14 @@ The 13-page FRDM-MCXN947 schematic 90818-MCXN947SH revision C returned R55 on pa
 
 Config Tools 26.12.0.202612081616 ran in a Linux network namespace with no external network. Neither processor model was cached. The tool produced empty processor fields and no usable exports. Both generation attempts failed without publishing a candidate. A separate test exercised the original NXP generation script using a fixture executable that returned SDK files. Successful live generation still needs the corresponding processor and board data.
 
+## Installer validation for Codex 0.5.0
+
+A disposable Linux workspace used the original Board Migrator probes and fetched a fresh SDK v26.09.00 checkout. The six selected SDK repositories used about 2 GiB on this machine. A clean extraction created its own west environment, indexed that checkout and built both checked briefs using an existing Arm GNU toolchain. A separate test registered an existing SDK and repeated setup without another SDK download.
+
+The RT1170 debug image contained absolute SDK filenames in assertion strings. The new SDK path changed image length and offsets. A diagnostic rebuild that mapped the source path back to the pilot SDK path reproduced the original binary byte for byte. The distributed compiler settings were unchanged. Always verify against the locally built image.
+
+The tests cover Windows installer selection and simulated component results, J-Link path discovery, settings preservation and backups, source tampering, and exclusion of personal MCP settings from release packages. Windows system installation, active MCP connections, administrator dialogs and OAuth were not exercised. No board was programmed during installer validation.
+
 ## Repeat checks
 
 ```sh

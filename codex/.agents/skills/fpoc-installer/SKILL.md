@@ -1,0 +1,12 @@
+---
+name: fpoc-installer
+description: Set up or repair the Codex FPOC firmware workspace using NXP's board-migrator-installer. Use for first installation, missing SDK, toolchain or MCP setup, and checking an FAE machine before development.
+---
+
+Run from the workbench root containing pyproject.toml. Use Python 3.11+ and uv. Do not start a firmware project or access a target during installation.
+
+1. Read the original NXP skill via `python -B -m fpoc.installer --guide skill` and its install rules via `--guide rules`. Use `--guide 2.1` through `--guide 2.8` for the relevant steps only. The wrapper finds the registered or Downloads ZIP. If missing, use `--source PATH` with the FAE's authorized copy. See [installer guide](../../../docs/INSTALL.md).
+2. Run `python -B -m fpoc.installer` without `--apply`. Check client tools separately. When authorized and exposed, check mcuxpresso_listToolchains, jlink check_setup and read-only chipdocs tool availability. Respect offline requests. Never infer an active server from extension presence or a config file.
+3. Prefer an existing trusted SDK. If absent propose `--fetch-sdk` for the MCX/RT 26.09.00 subset. On Windows preview `--windows-tools all` or just the missing components the FAE needs. Include `--configure-jlink` only for an intended Codex project entry when the client does not already provide it. On Linux and macOS keep vendor system setup diagnostic only and give missing tool links. FPOC workspace setup is separate.
+4. Show one concise plan with downloads, missing prerequisites, workspace changes and any Windows prompts. Apply only the approved selections. Allow the FAE to choose a subset. Use the same preview arguments plus `--apply`. Leave license acceptance, administrator prompts and OAuth to the FAE. Never change global PATH, editor settings or unrelated MCP entries.
+5. If a reload is requested, explain which client needs it and resume by probing again after the restart. For errors show the failed check and remedy from the guide. Do not retry failed system installs without approval. Verify with `uv run --locked fpoc doctor` and `uv run --locked pytest -q tests/test_cli.py`. Confirm the requested board with `fpoc find` and `fpoc check` if its matching brief exists. Report SDK/build readiness separately from configuration data, pending sign-in and live tool availability. Continue with [nxp-fpoc](../nxp-fpoc/SKILL.md) for firmware requests.

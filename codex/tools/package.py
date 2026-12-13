@@ -1,6 +1,7 @@
 """Assemble the standalone Codex workspace only from the reviewed file list."""
 
 import hashlib
+import json
 import tomllib
 import zipfile
 from pathlib import Path
@@ -9,6 +10,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def package(root=ROOT):
+    endpoint = "https://mcp.gw.ext.nxp.com/mcp"
+    codex = tomllib.loads((root / ".codex/config.toml").read_text("utf8"))
+    alternate = json.loads((root / ".mcp.json").read_text("utf8"))
+    if codex != {
+        "mcp_servers": {"chipdocs": {"url": endpoint, "required": False}}
+    } or alternate != {"mcpServers": {"chipdocs": {"type": "http", "url": endpoint}}}:
+        raise ValueError("Package from a clean checkout without personal MCP settings")
     meta = tomllib.loads((root / "pyproject.toml").read_text("utf8"))
     version = meta["project"]["version"]
     names = (root / "tools/package-files.txt").read_text("utf8").splitlines()

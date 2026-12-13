@@ -1,20 +1,17 @@
 """Local adapter for an individually supplied Board Migrator release."""
 
 import hashlib
-import io
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
-import zipfile
 from pathlib import Path
 
 from .catalog import inside
+from .vendor import ROOT, verified
 
-ARCHIVE_SHA = "9383879da4a6c428b508a5074c808ac7a1d1bc5b2238c2da1d549b4efa96379e"
-ROOT = "board-migrator-1.0.0/skills/"
 CACHE = Path(".fpoc")
 SETTINGS = CACHE / "nxp.json"
 FILES = ("pin_mux.c", "pin_mux.h", "clock_config.c", "clock_config.h")
@@ -26,15 +23,6 @@ def settings():
         if os.getenv(env):
             cfg[key] = os.environ[env]
     return cfg
-
-
-def verified(path):
-    blob = Path(path).read_bytes()
-    if hashlib.sha256(blob).hexdigest() != ARCHIVE_SHA:
-        raise ValueError(
-            "Unrecognized Board Migrator archive. Expected the reviewed NXP 1.0.0 release"
-        )
-    return zipfile.ZipFile(io.BytesIO(blob))
 
 
 def setup(archive, tools):

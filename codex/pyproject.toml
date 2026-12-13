@@ -1,6 +1,6 @@
 [project]
 name = "fae-fpoc"
-version = "0.4.0"
+version = "0.5.0"
 description = "Local MCUXpresso proof-of-concept workbench for field applications engineers"
 requires-python = ">=3.11"
 dependencies = [
@@ -9,6 +9,8 @@ dependencies = [
   "click>=8.1,<9",
   "PyYAML>=6,<7",
   "pypdf>=6,<8",
+  "openpyxl>=3.0,<4",
+  "jsonschema>=4,<5",
 ]
 
 [project.scripts]

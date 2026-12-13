@@ -1,0 +1,4 @@
+interface:
+  display_name: "FPOC Installer"
+  short_description: "Set up MCX and i.MX RT firmware development tools"
+  default_prompt: "Use $fpoc-installer to check my machine and set up the FPOC workspace using the NXP Board Migrator installer."

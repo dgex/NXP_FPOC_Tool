@@ -2,7 +2,15 @@
 
 **Build a first working MCX or i.MX RT application from an MCUXpresso SDK example.** The workbench helps a field application engineer select a matching board port, check its pin mux and clock assumptions, modify firmware and reproduce the build. A working UART example and a tested RT1170 display project are included.
 
-[Download v0.4.0](https://github.com/dgex/NXP_FPOC_Tool/releases/download/codex-v0.4.0/FPOC-Codex-0.4.0.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/codex-v0.4.0) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring) · [Troubleshooting](#troubleshooting)
+[Download v0.5.0](https://github.com/dgex/NXP_FPOC_Tool/releases/download/codex-v0.5.0/FPOC-Codex-0.5.0.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/codex-v0.5.0) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring) · [Troubleshooting](#troubleshooting)
+
+## Automatic setup with Board Migrator
+
+With Python 3.11+, uv and your authorized [Board Migrator 1.0.0 ZIP](https://www.nxp.com/webapp/Download?colCode=Board-Migrator-1.0.0) in Downloads, open the extracted `codex/` folder and send this request to Codex.
+
+> $fpoc-installer Check this machine, reuse my installed tools and set up MCX and i.MX RT development after I approve the plan.
+
+For a read-only preview, run `python -B -m fpoc.installer`. The [installer guide](docs/INSTALL.md) covers Windows software installation, downloading a fresh SDK, configuring an existing SDK, and connecting the three Board Migrator MCP integrations. Linux and macOS support workspace setup and system-tool diagnostics. Sign-in and license prompts remain with you.
 
 ## Choose a starting point
 
@@ -21,7 +29,7 @@ The command line works independently of Codex. Firmware builds run locally. No b
 
 **Upgrading from v0.3.0?** Extract into a fresh folder and reopen Codex. The two workbench MCP servers were removed in v0.4.0. If you also registered them manually in a client, remove those old entries there. Current skills call the CLI directly.
 
-1. Sign in to GitHub using an account with repository access. Download the **FPOC-Codex-0.4.0.zip** release asset and extract it to a writable directory. Alternatively, clone the repository and enter `NXP_FPOC_Tool/codex`.
+1. Sign in to GitHub using an account with repository access. Download the **FPOC-Codex-0.5.0.zip** release asset and extract it to a writable directory. Alternatively, clone the repository and enter `NXP_FPOC_Tool/codex`.
 2. Open **the folder containing this README, pyproject.toml and uv.lock** as the Codex workspace. Confirm that the hidden `.agents/` and `.codex/` directories survived extraction. Run every command below from this folder.
 3. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) through your approved software channel. Use Python 3.11 or newer. The first sync needs access to a package index or a prepared cache. Review the source and project settings before trusting the workspace.
 
@@ -108,7 +116,8 @@ Keep the exact board variant, core, SDK release, attached hardware and intended 
 
 ```mermaid
 flowchart TD
-    FAE["FAE request"] --> CX["Codex + four project skills"]
+    FAE["FAE request"] --> CX["Codex + five workspace skills"]
+    CX --> SETUP["fpoc-installer + NXP installer checks"]
     CX -. "reference lookup" .-> CD["chipdocs"]
     CX -. "SDK and image discovery" .-> MX["mcuxpresso-tools"]
     CX -. "authorized debug" .-> JL["jlink"]
@@ -130,6 +139,7 @@ The agent selects and adapts firmware. The Python commands perform repeatable ch
 
 | Skill | Responsibility | Typical result |
 | --- | --- | --- |
+| [fpoc-installer](.agents/skills/fpoc-installer/SKILL.md) | Check dependencies and configure the approved tools | A configured workspace and explicit pending client checks |
 | [nxp-fpoc](.agents/skills/nxp-fpoc/SKILL.md) | Start or resume the request and decide which specialist skill to load | Project goal, target and next action |
 | [fpoc-fit](.agents/skills/fpoc-fit/SKILL.md) | Check SDK support, board, package, mux, clocks and shared resources | A supported seed and unresolved hardware questions |
 | [fpoc-firmware](.agents/skills/fpoc-firmware/SKILL.md) | Adapt drivers, preserve initialization and build incrementally | Editable firmware, ELF and logs |
@@ -137,7 +147,7 @@ The agent selects and adapts firmware. The Python commands perform repeatable ch
 
 ### Board Migrator MCP integrations
 
-The four skills invoke the workbench CLI directly. The optional integrations follow section 5 of the Board Migrator 1.0.0 installation guide. Use the following servers only when available and authorized.
+The firmware skills invoke the workbench CLI directly. The optional integrations follow section 5 of the Board Migrator 1.0.0 installation guide. Use the following servers only when available and authorized.
 
 | Server | Role | How it becomes available |
 | --- | --- | --- |
@@ -209,7 +219,7 @@ Automatic import supports selected single-C-file BSD-3-Clause driver examples wi
 
 ```text
 codex/
-├── .agents/skills/        Four Codex skills and their descriptors
+├── .agents/skills/        Five Codex skills and their descriptors
 ├── .codex/config.toml     Optional ChipDocs endpoint for Codex
 ├── .mcp.json              ChipDocs endpoint for compatible clients
 ├── fpoc/                  Python commands, board checks and C starters
