@@ -30,6 +30,33 @@ You may need to reload your client, approve a download, accept licenses or compl
 
 GitHub Copilot and Codex can use the shared project skills. Vero Coder receives all five project skills in `.verorules/skills/` automatically. See [Vero setup](codex/docs/CLIENTS.md#vero-coder) for optional global installation. Other clients can use the portable instructions or custom skills export. Claude Code and Gemini CLI have workspace instruction files. The optional MCP integrations depend on the host. SDKs, build tools and Python dependencies are installed separately as needed.
 
+## FPOC workflow
+
+```mermaid
+flowchart TD
+    Download["Download the FPOC Workbench ZIP"] --> Agent["Open it with an AI coding agent"]
+    Agent --> Skills["Install and verify the five skills"]
+    Skills --> Installer["fpoc-installer: check and install approved dependencies"]
+    Installer --> Start["nxp-fpoc: confirm the target and SDK choice"]
+    Builder["NXP SDK Builder or an existing west workspace"] --> Start
+    Start --> Fit["fpoc-fit: check board, core, package, pins and clocks"]
+    References["Board schematics and device databases"] --> Fit
+    ConfigTools["NXP Config Tools"] -. optional configuration candidates .-> Fit
+    Fit --> Init["FPOC CLI: validate and copy the SDK into output/NAME/sdk"]
+    Init --> Firmware["fpoc-firmware: adapt and build with the project SDK"]
+    Firmware --> Build["ELF and build logs"]
+    Firmware -->|Build or bring-up issue| Debug["fpoc-debug: diagnose and verify the fix"]
+    Debug --> Firmware
+    Build -->|Approved hardware test| Bench["Verify behavior on the target board"]
+    Bench -->|Issue found| Debug
+    Bench -->|Pass| Validated["Hardware-validated FPOC firmware"]
+    MCP["Optional MCP integrations"] -. ChipDocs .-> Fit
+    MCP -. MCUXpresso tools .-> Firmware
+    MCP -. J-Link with hardware authorization .-> Debug
+```
+
+The workbench accepts a compatible MCUXpresso west workspace. Choose an existing workspace or get the SDK for your target. [NXP SDK Builder](https://mcuxpresso.nxp.com/) · [MCUXpresso west manifests](https://github.com/nxp-mcuxpresso/mcuxsdk-manifests)
+
 ## Source directories
 
 | Directory | Purpose |

@@ -1,6 +1,6 @@
 # FPOC Workbench for MCX and i.MX RT
 
-[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.9.0/FPOC-Workbench-0.9.0.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.9.0) · [Agent setup](docs/CLIENTS.md) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring)
+[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.9.0/FPOC-Workbench-0.9.0.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.9.0) · [Agent setup](docs/CLIENTS.md) · [Workflow](#fpoc-workflow) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring)
 
 **One ZIP contains the firmware CLI, five skills and the NXP components used by FPOC.** The installer, pin and clock checks, device tables and board document parsers work directly from `vendor/`. The package has no nested ZIP or migration workflow.
 
@@ -29,6 +29,33 @@ Download the ZIP. Give its local path to your coding agent or extract it and ope
 You may need to reload your client, approve a download, accept licenses or complete a sign-in. Python 3.11+ is needed for dependency setup. A missing uv can be installed privately in the workspace. Windows supports automated tool packages through MCUXpresso Installer. Linux and macOS system packages may need manual installation.
 
 [Start here](START-HERE.md) · [Agent compatibility](docs/CLIENTS.md) · [Manual setup and troubleshooting](docs/INSTALL.md)
+
+## FPOC workflow
+
+```mermaid
+flowchart TD
+    Download["Download the FPOC Workbench ZIP"] --> Agent["Open it with an AI coding agent"]
+    Agent --> Skills["Install and verify the five skills"]
+    Skills --> Installer["fpoc-installer: check and install approved dependencies"]
+    Installer --> Start["nxp-fpoc: confirm the target and SDK choice"]
+    Builder["NXP SDK Builder or an existing west workspace"] --> Start
+    Start --> Fit["fpoc-fit: check board, core, package, pins and clocks"]
+    References["Board schematics and device databases"] --> Fit
+    ConfigTools["NXP Config Tools"] -. optional configuration candidates .-> Fit
+    Fit --> Init["FPOC CLI: validate and copy the SDK into output/NAME/sdk"]
+    Init --> Firmware["fpoc-firmware: adapt and build with the project SDK"]
+    Firmware --> Build["ELF and build logs"]
+    Firmware -->|Build or bring-up issue| Debug["fpoc-debug: diagnose and verify the fix"]
+    Debug --> Firmware
+    Build -->|Approved hardware test| Bench["Verify behavior on the target board"]
+    Bench -->|Issue found| Debug
+    Bench -->|Pass| Validated["Hardware-validated FPOC firmware"]
+    MCP["Optional MCP integrations"] -. ChipDocs .-> Fit
+    MCP -. MCUXpresso tools .-> Firmware
+    MCP -. J-Link with hardware authorization .-> Debug
+```
+
+The workbench accepts a compatible MCUXpresso west workspace. Choose an existing workspace or get the SDK for your target. [NXP SDK Builder](https://mcuxpresso.nxp.com/) · [MCUXpresso west manifests](https://github.com/nxp-mcuxpresso/mcuxsdk-manifests)
 
 ## Choose a starting point
 
@@ -160,8 +187,10 @@ flowchart TD
         Check --> Pins
         Check --> Inputs
     end
-    Setup --> SDK["MCUXpresso SDK and west"]
+    Setup --> SDK["Selected MCUXpresso west workspace"]
     SDK --> Check
+    Project --> Copy["Validated project SDK copy"]
+    Copy --> Build
     Documents["Approved board documents"] --> Inputs
     Pins -. optional .-> CT["Config Tools and processor data"]
     CT --> Review["Candidate files for manual review"]
@@ -203,6 +232,7 @@ See [installation and client setup](docs/SETUP.md#board-migrator-mcp-integration
 | Discover | [catalog.py](fpoc/catalog.py), [environment.py](fpoc/environment.py) | Local paths and cached example metadata under `.fpoc/` |
 | Specify | [project.py](fpoc/project.py) | Typed brief, unique roles, project naming and input fingerprint |
 | Check the port | [board.py](fpoc/board.py), [nxp.py](fpoc/nxp.py), [_vendor.py](fpoc/_vendor.py) | SDK board, literal PinMux calls, resource conflicts and any requested NXP database checks |
+| Copy SDK | [sdk.py](fpoc/sdk.py) | Compatible west layout and board port before copying into the project |
 | Seed | [seeds.py](fpoc/seeds.py) | Supported example layout, source license marker and separate application directory |
 | Compile | [build.py](fpoc/build.py) | Toolchain, actual board C sources in compile_commands.json and hashes of reviewed headers and ELF |
 | Resume | [evidence.py](fpoc/evidence.py) | Latest recorded inputs, image identity and optional serial evidence |
