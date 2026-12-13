@@ -11,6 +11,7 @@ from . import nxp
 from .board import inspect_target, port_file, sdk_version
 from .catalog import sdk_root
 from .project import digest, fingerprint, inside, load_json, save
+from .sdk import project_sdk
 
 
 def compiled_ports(dest, sdk, t):
@@ -92,7 +93,13 @@ def doctor():
         }
     except (ValueError, OSError) as exc:
         vendor = {"error": str(exc)[:200]}
-    return {"sdk": version, "ARMGCC_DIR": os.getenv("ARMGCC_DIR"), "tools": tools, "nxp": vendor}
+    return {
+        "sdk": version,
+        "sdk_path": os.getenv("FPOC_SDK"),
+        "ARMGCC_DIR": os.getenv("ARMGCC_DIR"),
+        "tools": tools,
+        "nxp": vendor,
+    }
 
 
 def west_args(target, source, dest):
@@ -115,7 +122,7 @@ def west_args(target, source, dest):
 
 
 def build(root, brief):
-    sdk = sdk_root()
+    sdk = project_sdk(root)
     version = sdk_version(sdk)
     if version != brief.sdk:
         raise ValueError(f"Brief requires SDK {brief.sdk}, found {version}")
@@ -124,6 +131,8 @@ def build(root, brief):
         if port["errors"]:
             raise ValueError(f"{t.role} board check failed: " + " | ".join(port["errors"]))
     env = os.environ.copy()
+    env["FPOC_SDK"] = str(sdk.parent)
+    env["SdkRootDirPath"] = str(sdk)
     west = shutil.which("west")
     if not west:
         raise ValueError("Activate the SDK Python environment containing west")
@@ -185,10 +194,10 @@ def current_build(root, brief):
         raise ValueError("Project changed since build")
     if set(record["images"]) != {t.role for t in brief.targets}:
         raise ValueError("Incomplete build")
-    if record.get("ports") and os.getenv("FPOC_SDK"):
-        sdk = sdk_root()
-        if sdk_version(sdk) != brief.sdk:
-            raise ValueError("SDK changed since build")
+    sdk = project_sdk(root)
+    if sdk_version(sdk) != brief.sdk:
+        raise ValueError("SDK changed since build")
+    if record.get("ports"):
         for files in (*record["ports"].values(), *record.get("headers", {}).values()):
             for rel, sha in files.items():
                 if (

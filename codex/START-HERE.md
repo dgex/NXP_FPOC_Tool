@@ -12,9 +12,17 @@ Open the extracted **FPOC-Workbench** folder in your approved coding agent. If y
 
 ## 3. Start the proof of concept
 
-> Run nxp-fpoc to start a new FPOC. Ask me for the board and what I want to demonstrate. Check the pins and clocks, build the firmware and leave the board unprogrammed.
+> Run nxp-fpoc to start a new FPOC. Ask me which SDK to copy, which board I have and what I want to demonstrate. Check the pins and clocks, build the firmware and leave the board unprogrammed.
 
 You can include your hardware in message 3. For example, ask for an M7 display test on MIMXRT1170-EVKB with RK055MHD091. A host may ask you to reload after installing skills. You handle license, administrator and sign-in prompts. [Installation details](docs/INSTALL.md) · [Agent profiles](docs/CLIENTS.md)
+
+### Choose the SDK for each FPOC
+
+The agent asks which SDK release and workspace to use, even if setup found one. Choose a local workspace or visit [NXP SDK Builder](https://mcuxpresso.nxp.com/). Extract downloads first. IDE-only packages may lack west support. For a compatible checkout use [NXP's west manifests](https://github.com/nxp-mcuxpresso/mcuxsdk-manifests) or ask fpoc-installer for help.
+
+Replace `"PATH"` in CLI examples with the selected west workspace or its mcuxsdk directory. Use the same `--sdk "PATH"` for check and init. The CLI validates the release, board, core and example before creating firmware. Each project gets a separate copy under `output/NAME/sdk/` with mcuxsdk, the manifest directory and .west/config. Git history, virtual environments and Python caches are excluded. Use a workspace without linked SDK entries. Allow disk space for each copy. Keep it local and unchanged.
+
+Builds require this copy. For an older project without one, run `python run.py attach-sdk NAME --sdk "PATH"` and rebuild. To change SDKs, start a new project. For project-specific find and cite commands set FPOC_SDK to the project SDK directory and run `python run.py index` first.
 
 ## Instructions for the agent
 

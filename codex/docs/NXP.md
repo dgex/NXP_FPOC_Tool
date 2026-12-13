@@ -26,8 +26,8 @@ The workbench pins the SHA-256 digest of vendor/files.json. Each requested file 
 
 ```sh
 uv run --locked fpoc pin FRDM-MCXN947 P1_8
-uv run --locked fpoc check examples/mcx-checked.json
-uv run --locked fpoc check examples/rt1170-checked.json
+uv run --locked fpoc check examples/mcx-checked.json --sdk "PATH"
+uv run --locked fpoc check examples/rt1170-checked.json --sdk "PATH"
 ```
 
 The adapter uses NXP's pin-clock-config database, pin_data, pin_check, clock_check and config_tools. For an explicit nxp plan the checker validates the board's default part. Alternate part selections require independent review. MCXN947VDF is the SDK package identifier associated here with orderable MCXN947VDFT. No arbitrary suffix matching is used.
@@ -55,7 +55,7 @@ Netlist CSV columns are net,refdes,pin. BOM CSV can use refdes,value,populated. 
 ## Generate into a separate directory
 
 ```sh
-uv run --locked fpoc init examples/mcx-checked.json
+uv run --locked fpoc init examples/mcx-checked.json --sdk "PATH"
 uv run --locked fpoc build mcx-checked
 uv run --locked fpoc generate mcx-checked main
 ```

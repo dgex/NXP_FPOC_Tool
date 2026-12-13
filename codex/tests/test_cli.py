@@ -27,9 +27,8 @@ def test_workspace_config():
     }
 
 
-def test_local_workflow(tmp_path):
+def test_local_workflow(tmp_path, sdk):
     shutil.copytree(ROOT / "examples", tmp_path / "examples")
-    sdk = tmp_path / "sdk"
     examples = sdk / "examples"
     board = examples / "_boards/evkbmimxrt1060"
     board.mkdir(parents=True)
@@ -39,7 +38,6 @@ def test_local_workflow(tmp_path):
     (seed / "example.yml").write_text("hello_world:\n  boards:\n    evkbmimxrt1060: []\n")
     (seed / "CMakeLists.txt").touch()
     (examples / "example.yml").write_text("hello:\n  boards:\n    myboard: []\n")
-    (sdk / "MCUX_VERSION").write_text("CURRENT_YEAR=26\nVERSION_MAJOR=09\nVERSION_MINOR=00\n")
     env = {k: v for k, v in os.environ.items() if not k.startswith(("FPOC_", "MCUX_CONFIG_"))}
     env["PYTHONPATH"] = str(ROOT)
 
@@ -66,6 +64,21 @@ def test_local_workflow(tmp_path):
     brief = "examples/rt-boot.json"
     assert json.loads(run("check", "examples/mcx-uart.json", ok=False).stdout)["blocked"]
     assert not run("check", brief)["blocked"]
-    run("init", brief)
+    assert "--sdk" in run("init", brief, ok=False).stderr
+    assert "https://mcuxpresso.nxp.com/" in run("init", brief, "--sdk", "missing", ok=False).stderr
+    assert not (tmp_path / "output/rt-boot").exists()
+    run("init", brief, "--sdk", str(sdk.parent))
+    local = tmp_path / "output/rt-boot/sdk"
+    assert (local / "mcuxsdk/MCUX_VERSION").is_file()
+    version = local / "mcuxsdk/MCUX_VERSION"
+    (sdk / "MCUX_VERSION").write_text("CURRENT_YEAR=25\nVERSION_MAJOR=09\nVERSION_MINOR=00\n")
+    assert not run("check", "output/rt-boot/brief.json")["blocked"]
+    assert version.read_text().startswith("CURRENT_YEAR=26")
+    shutil.rmtree(local)
+    assert "attach-sdk" in run("build", "rt-boot", ok=False).stderr
+    assert "requires SDK" in run("attach-sdk", "rt-boot", "--sdk", str(sdk), ok=False).stderr
+    (sdk / "MCUX_VERSION").write_text("CURRENT_YEAR=26\nVERSION_MAJOR=09\nVERSION_MINOR=00\n")
+    run("attach-sdk", "rt-boot", "--sdk", str(sdk))
+    assert "already exists" in run("attach-sdk", "rt-boot", "--sdk", str(sdk), ok=False).stderr
     assert run("status", "rt-boot")["bench"] == "pending"
-    assert "already exists" in run("init", brief, ok=False).stderr
+    assert "already exists" in run("init", brief, "--sdk", str(sdk), ok=False).stderr

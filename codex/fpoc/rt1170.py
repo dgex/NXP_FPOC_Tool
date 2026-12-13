@@ -11,9 +11,10 @@ from uuid import uuid4
 
 from .board import sdk_version
 from .build import current_build
-from .catalog import inside, sdk_root
+from .catalog import inside
 from .environment import load_paths
 from .project import digest, project
+from .sdk import project_sdk
 
 BASE = 0x30000000
 OFFSET = 0x400
@@ -111,7 +112,7 @@ def open_session(uid, sdk):
 
 def run(name, probe, replace):
     root, b = project(name)
-    sdk = sdk_root()
+    sdk = project_sdk(root)
     t = b.targets[0]
     if (
         len(b.targets) != 1

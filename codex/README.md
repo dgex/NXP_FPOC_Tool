@@ -1,6 +1,6 @@
 # FPOC Workbench for MCX and i.MX RT
 
-[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.8.0/FPOC-Workbench-0.8.0.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.8.0) · [Agent setup](docs/CLIENTS.md) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring)
+[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.9.0/FPOC-Workbench-0.9.0.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.9.0) · [Agent setup](docs/CLIENTS.md) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring)
 
 **One ZIP contains the firmware CLI, five skills and the NXP components used by FPOC.** The installer, pin and clock checks, device tables and board document parsers work directly from `vendor/`. The package has no nested ZIP or migration workflow.
 
@@ -24,7 +24,7 @@ Download the ZIP. Give its local path to your coding agent or extract it and ope
 
 **3. Start the FPOC**
 
-> Run nxp-fpoc to start my FPOC. Ask me for my board, connected peripherals and what I want to demonstrate. Check pins and clocks, build the firmware and leave the board unprogrammed.
+> Run nxp-fpoc to start my FPOC. Ask me which SDK to copy, which board I have, what is connected and what I want to demonstrate. Check pins and clocks, build the firmware and leave the board unprogrammed.
 
 You may need to reload your client, approve a download, accept licenses or complete a sign-in. Python 3.11+ is needed for dependency setup. A missing uv can be installed privately in the workspace. Windows supports automated tool packages through MCUXpresso Installer. Linux and macOS system packages may need manual installation.
 
@@ -90,14 +90,22 @@ uv run --locked fpoc configure --sdk /opt/nxp/sdk --west-bin /opt/nxp/sdk-venv/b
 
 Environment variables `FPOC_SDK`, `FPOC_WEST_BIN`, `ARMGCC_DIR` and `FPOC_DOCS` take precedence. Use `uv run --locked fpoc index` after SDK updates. See [setup and client configuration](docs/SETUP.md) for working-directory overrides.
 
+### Choose the SDK for each FPOC
+
+The agent asks which SDK release and workspace to use, even if setup found one. Choose a local workspace or visit [NXP SDK Builder](https://mcuxpresso.nxp.com/). Extract downloads first. IDE-only packages may lack west support. For a compatible checkout use [NXP's west manifests](https://github.com/nxp-mcuxpresso/mcuxsdk-manifests) or ask fpoc-installer for help.
+
+Replace `"PATH"` in CLI examples with the selected west workspace or its mcuxsdk directory. Use the same `--sdk "PATH"` for check and init. The CLI validates the release, board, core and example before creating firmware. Each project gets a separate copy under `output/NAME/sdk/` with mcuxsdk, the manifest directory and .west/config. Git history, virtual environments and Python caches are excluded. Use a workspace without linked SDK entries. Allow disk space for each copy. Keep it local and unchanged.
+
+Builds require this copy. For an older project without one, run `python run.py attach-sdk NAME --sdk "PATH"` and rebuild. To change SDKs, start a new project. For project-specific find and cite commands set FPOC_SDK to the project SDK directory and run `python run.py index` first.
+
 ## Build your first firmware
 
 This exercise uses the FRDM-MCXN947 Cortex-M33 core 0 and the SDK polling example. The intended behavior is to echo characters on the MCU-Link virtual COM port. External UART wiring is unnecessary for this example.
 
 ```sh
 uv run --locked fpoc find frdmmcxn947@cm33_core0 "lpuart polling" --limit 2
-uv run --locked fpoc check examples/mcx-uart.json
-uv run --locked fpoc init examples/mcx-uart.json
+uv run --locked fpoc check examples/mcx-uart.json --sdk "PATH"
+uv run --locked fpoc init examples/mcx-uart.json --sdk "PATH"
 uv run --locked fpoc build mcx-uart
 uv run --locked fpoc status mcx-uart
 ```
@@ -236,8 +244,8 @@ Create a `briefs/` directory and save the following as `briefs/uart-demo.json`. 
 | nxp | Optionally require exact part, peripheral signals, clock targets or direct net endpoints. See the [checked example](examples/mcx-checked.json). |
 
 ```sh
-uv run --locked fpoc check briefs/uart-demo.json
-uv run --locked fpoc init briefs/uart-demo.json
+uv run --locked fpoc check briefs/uart-demo.json --sdk "PATH"
+uv run --locked fpoc init briefs/uart-demo.json --sdk "PATH"
 uv run --locked fpoc build uart-demo
 uv run --locked fpoc status uart-demo
 ```
@@ -285,8 +293,8 @@ The standard check compares SDK version, board support, package and asserted lit
 ```sh
 uv run --locked fpoc nxp
 uv run --locked fpoc pin FRDM-MCXN947 P1_8
-uv run --locked fpoc check examples/mcx-checked.json
-uv run --locked fpoc check examples/rt1170-checked.json
+uv run --locked fpoc check examples/mcx-checked.json --sdk "PATH"
+uv run --locked fpoc check examples/rt1170-checked.json --sdk "PATH"
 ```
 
 The adapter verifies files before use. It includes 375 populated MCX and i.MX RT device tables, 39 board profiles and 33 Config Tools templates. Of those profiles, 36 have a matching default device table. The three MCXW72 profiles reference MCXW727CMFTA, which is missing upstream. The checker flags the gap and cannot confirm those routes. Four empty VNL tables were omitted.
@@ -318,7 +326,7 @@ Install [MCUXpresso Config Tools](https://www.nxp.com/design/design-center/softw
 
 ```sh
 uv run --locked fpoc nxp --tools /path/to/MCUX_CFG_26.12
-uv run --locked fpoc init examples/mcx-checked.json
+uv run --locked fpoc init examples/mcx-checked.json --sdk "PATH"
 uv run --locked fpoc build mcx-checked
 uv run --locked fpoc generate mcx-checked main
 ```
@@ -336,8 +344,8 @@ ChipDocs needs individual NXP authorization. Follow [ChipDocs setup](docs/NXP.md
 For MIMXRT1170-EVKB **M7** and **RK055MHD091**, use the display brief to build the portrait RGB565 test card. It uses the SDK LCDIFv2 example with FlexSPI NOR and SDRAM.
 
 ```sh
-uv run --locked fpoc check examples/rt1170-display.json
-uv run --locked fpoc init examples/rt1170-display.json
+uv run --locked fpoc check examples/rt1170-display.json --sdk "PATH"
+uv run --locked fpoc init examples/rt1170-display.json --sdk "PATH"
 uv run --locked fpoc build rt1170-display
 uv run --locked fpoc status rt1170-display
 ```

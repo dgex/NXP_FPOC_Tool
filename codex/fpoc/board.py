@@ -181,8 +181,8 @@ def inspect_target(sdk, t):
     return info
 
 
-def check_board(brief):
-    sdk = sdk_root()
+def check_board(brief, sdk=None):
+    sdk = sdk or sdk_root()
     version = sdk_version(sdk)
     targets = []
     for t in brief.targets:

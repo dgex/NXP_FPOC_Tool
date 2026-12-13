@@ -2,7 +2,6 @@
 
 import hashlib
 import json
-import os
 import re
 import tempfile
 from pathlib import Path
@@ -10,8 +9,9 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from .board import check_board, conflicts
+from .board import conflicts
 from .catalog import NAME, TARGET, inside
+from .sdk import attach
 from .seeds import seed
 
 Id = Annotated[str, StringConstraints(pattern=f"^{NAME}$")]
@@ -148,7 +148,7 @@ def project(name):
     return root, brief
 
 
-def create(brief):
+def create(brief, source):
     root = output()
     root.mkdir(exist_ok=True)
     dest = inside(root, brief.name)
@@ -157,20 +157,14 @@ def create(brief):
     collisions = [msg for t in brief.targets for msg in conflicts(t)]
     if collisions:
         raise ValueError(" | ".join(collisions[:4]))
-    if os.getenv("FPOC_SDK") and any(
-        t.nxp or t.seed_pins or t.package_id or t.board_name for t in brief.targets
-    ):
-        inspection = check_board(brief)
-        if inspection["blocked"]:
-            issues = [err for t in inspection["targets"] for err in t["errors"]]
-            raise ValueError(" | ".join(issues[:4]) or "SDK version mismatch")
     with tempfile.TemporaryDirectory(dir=root) as folder:
         p = Path(folder) / brief.name
         p.mkdir()
+        sdk = attach(p, brief, source)
         save(p / "brief.json", brief.model_dump(exclude_none=True))
         for t in brief.targets:
             app = p / "firmware" / t.role
-            seed(app, t)
+            seed(app, t, sdk)
         if brief.checks:
             (p / "evidence").mkdir()
             (p / "DEMO.md").write_text(
@@ -180,7 +174,12 @@ def create(brief):
                 "utf8",
             )
         p.rename(dest)
-    return {"project": str(dest), "issues": brief.gaps(), "next": f"fpoc build {brief.name}"}
+    return {
+        "project": str(dest),
+        "sdk": str(dest / "sdk"),
+        "issues": brief.gaps(),
+        "next": f"fpoc build {brief.name}",
+    }
 
 
 def sources(root):
@@ -212,5 +211,7 @@ def sources(root):
 
 def fingerprint(root):
     files = sources(root)
+    # Reattaching even the same release requires a new build and bench evidence.
+    files["sdk/snapshot-id"] = digest(inside(root, "sdk/snapshot-id").read_bytes())
     files["brief.json"] = digest((root / "brief.json").read_bytes())
     return digest(json.dumps(files, sort_keys=True).encode())

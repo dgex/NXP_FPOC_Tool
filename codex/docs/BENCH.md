@@ -2,7 +2,7 @@
 
 ## The brief is the contract
 
-Copy a suitable JSON file from examples to briefs, give it a unique lowercase name and use `uv run --locked fpoc init briefs/NAME.json`. Use `fpoc schema` for fields. Edit output/NAME/brief.json after creation. The seed and profile select starting files during init only. To change the starter use a new project name. A target is one physical board, identified within the project by its role.
+Copy a suitable JSON file from examples to briefs, give it a unique lowercase name and use `uv run --locked fpoc init briefs/NAME.json --sdk "PATH"`. Use `fpoc schema` for fields. Edit output/NAME/brief.json after creation. The seed and profile select starting files during init only. To change the starter use a new project name. A target is one physical board, identified within the project by its role.
 
 Default firmware inherits the SDK hello_world board port and emits one boot_ROLE record. An optional seed can be a driver_examples subdirectory with one C file, a recognized mcux_add_source stanza and a BSD-3-Clause source header. The importer preserves the SDK board port and adapts the local CMake source path. More complex dependencies need manual integration. Build and inspect before hardware use.
 

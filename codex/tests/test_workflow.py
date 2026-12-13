@@ -19,12 +19,23 @@ def workspace(tmp_path, monkeypatch):
     return tmp_path
 
 
+def add_board(sdk, brief):
+    board = sdk / "examples/_boards" / brief.targets[0].board.split("@")[0]
+    board.mkdir(parents=True)
+    (board / "board.h").touch()
+
+
 @pytest.fixture
-def app(workspace):
+def app(workspace, sdk):
     brief = Brief.model_validate(load_json(Path("examples/rt-boot.json")))
     brief.targets[0].revision = "test"
     brief.targets[0].review = "fixture"
-    create(brief)
+    seed = sdk / "examples/demo_apps/hello_world"
+    seed.mkdir(parents=True)
+    (seed / "example.yml").write_text("hello:\n  boards:\n    evkbmimxrt1060: []\n")
+    (seed / "CMakeLists.txt").touch()
+    add_board(sdk, brief)
+    create(brief, sdk)
     root, brief = project(brief.name)
     (root / "DEMO.md").write_text("Test fixture")
     (root / "build").mkdir()
@@ -80,13 +91,13 @@ def test_limits_and_counts(app):
         assert evidence.evaluate(brief, data)["boot_evk"]["passed"] is ok
 
 
-def test_replay_and_no_overwrite(app):
+def test_replay_and_no_overwrite(app, sdk):
     root, b = app
     assert evidence.evaluate(b, ROW)["boot_evk"]["passed"]
     with pytest.raises(ValueError):
         evidence.package(*app)
     with pytest.raises(ValueError):
-        create(b)
+        create(b, sdk)
     assert (root / "DEMO.md").read_text() == "Test fixture"
 
 
@@ -175,8 +186,7 @@ def test_report_keeps_crc_precision(app):
     assert "3421780262" in evidence.report(*app)
 
 
-def test_driver_import(workspace, monkeypatch):
-    monkeypatch.setenv("FPOC_SDK", str(workspace))
+def test_driver_import(workspace, sdk):
     b = Brief.model_validate(load_json(Path("examples/mcx-edma.json")))
     folder = Path("examples") / b.targets[0].seed
     folder.mkdir(parents=True)
@@ -185,15 +195,17 @@ def test_driver_import(workspace, monkeypatch):
         "mcux_add_source(BASE_PATH ${SdkRootDirPath} SOURCES " + folder.as_posix() + "/demo.c)"
     )
     (folder / "demo.c").write_text("/* SPDX-License-Identifier: BSD-3-Clause */\nint main() {}")
-    Path("COPYING-BSD-3").write_text("fixture")
-    create(b)
+    (sdk / "COPYING-BSD-3").write_text("fixture")
+    add_board(sdk, b)
+    shutil.copytree(folder, sdk / folder)
+    create(b, sdk)
     app = Path("output/mcx-edma/firmware/dut")
     assert (app / "main.c").read_bytes() == (folder / "demo.c").read_bytes()
     assert "SOURCES main.c" in (app / "CMakeLists.txt").read_text()
     b.name = "bad"
-    (folder / "extra.c").touch()
+    (sdk / folder / "extra.c").touch()
     with pytest.raises(ValueError):
-        create(b)
+        create(b, sdk)
     assert not Path("output/bad").exists()
 
 
@@ -242,8 +254,7 @@ def test_virtual_serial_capture(app):
         os.close(master)
 
 
-def test_rk055mhd091_profile(workspace, monkeypatch):
-    monkeypatch.setenv("FPOC_SDK", str(workspace))
+def test_rk055mhd091_profile(workspace, sdk):
     b = Brief.model_validate(load_json(Path("examples/rt1170-display.json")))
     folder = Path("examples") / b.targets[0].seed
     folder.mkdir(parents=True)
@@ -252,8 +263,10 @@ def test_rk055mhd091_profile(workspace, monkeypatch):
         "mcux_add_source(BASE_PATH ${SdkRootDirPath} SOURCES " + folder.as_posix() + "/demo.c)"
     )
     (folder / "demo.c").write_text("/* SPDX-License-Identifier: BSD-3-Clause */\nint main() {}")
-    Path("COPYING-BSD-3").write_text("fixture")
-    create(b)
+    (sdk / "COPYING-BSD-3").write_text("fixture")
+    add_board(sdk, b)
+    shutil.copytree(folder, sdk / folder)
+    create(b, sdk)
     for name in ["main.c", "pattern.h"]:
         assert (Path("output/rt1170-display/firmware/display") / name).read_bytes() == (
             BASE / "fpoc/panel" / name
@@ -261,7 +274,7 @@ def test_rk055mhd091_profile(workspace, monkeypatch):
     b.targets[0].board = "evkbmimxrt1170@cm4"
     b.name = "invalid-core"
     with pytest.raises(ValueError):
-        create(b)
+        create(b, sdk)
 
 
 def test_reset_framing_stays_scoped(workspace, app):

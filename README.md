@@ -6,7 +6,7 @@ Develop MCX and i.MX RT proof-of-concept firmware from a matching MCUXpresso SDK
 
 ## Get the portable workbench
 
-[Download FPOC-Workbench-0.8.0.zip](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.8.0/FPOC-Workbench-0.8.0.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.8.0) · [Agent setup](codex/docs/CLIENTS.md) · [Architecture and tutorial](codex/README.md)
+[Download FPOC-Workbench-0.9.0.zip](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.9.0/FPOC-Workbench-0.9.0.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.9.0) · [Agent setup](codex/docs/CLIENTS.md) · [Architecture and tutorial](codex/README.md)
 
 ## Start with three messages
 
@@ -22,7 +22,7 @@ Download the ZIP. Give its local path to your coding agent or extract it and ope
 
 **3. Start the FPOC**
 
-> Run nxp-fpoc to start my FPOC. Ask me for my board, connected peripherals and what I want to demonstrate. Check pins and clocks, build the firmware and leave the board unprogrammed.
+> Run nxp-fpoc to start my FPOC. Ask me which SDK to copy, which board I have, what is connected and what I want to demonstrate. Check pins and clocks, build the firmware and leave the board unprogrammed.
 
 You may need to reload your client, approve a download, accept licenses or complete a sign-in. Python 3.11+ is needed for dependency setup. A missing uv can be installed privately in the workspace. Windows supports automated tool packages through MCUXpresso Installer. Linux and macOS system packages may need manual installation.
 
@@ -35,6 +35,5 @@ GitHub Copilot and Codex can use the shared project skills. Vero Coder receives 
 | Directory | Purpose |
 | --- | --- |
 | [codex/](codex/README.md) | Portable FPOC Workbench. The original directory name is retained for existing checkouts. Open this folder if using Git. |
-| [claude/](claude/README.md) | Independent FPOC Forge implementation with its own [architecture](claude/docs/ARCHITECTURE.md) and installer. |
 
 Keep project settings, customer data, credentials, board backups and firmware output private.

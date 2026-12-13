@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from .catalog import LOADER, inside, metadata, sdk_root
+from .catalog import LOADER, inside, metadata
 
 
 def supported(sdk, target):
@@ -35,7 +35,7 @@ def supported(sdk, target):
     )
 
 
-def seed(app, target):
+def seed(app, target, sdk):
     shutil.copytree(Path(__file__).with_name("starter"), app)
     main = app / "main.c"
     if target.profile and (
@@ -45,7 +45,6 @@ def seed(app, target):
     if target.seed == "demo_apps/hello_world":
         main.write_text(main.read_text("utf8").replace("ROLE_ID", target.role), "utf8")
         return
-    sdk = sdk_root()
     supported(sdk, target)
     ex = inside(sdk, "examples/" + target.seed)
     cmake = inside(ex, "CMakeLists.txt").read_text("utf8")

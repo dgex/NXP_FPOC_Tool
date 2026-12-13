@@ -12,9 +12,8 @@ BASE = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture
-def port(tmp_path, monkeypatch):
+def port(tmp_path, monkeypatch, sdk):
     monkeypatch.chdir(tmp_path)
-    sdk = tmp_path / "sdk"
     monkeypatch.setenv("FPOC_SDK", str(sdk))
     brief = Brief.model_validate(load_json(BASE / "examples/mcx-uart.json"))
     target = brief.targets[0]
@@ -24,7 +23,6 @@ def port(tmp_path, monkeypatch):
     pins = base / target.seed / "pin_mux.c"
     pins.parent.mkdir(parents=True)
     (base / "cm33_core0").mkdir()
-    (sdk / "MCUX_VERSION").write_text("CURRENT_YEAR=26\nVERSION_MAJOR=09\nVERSION_MINOR=00\n")
     (sdk / "COPYING-BSD-3").write_text("test")
     (base / "board.h").write_text(
         '#define BOARD_NAME "FRDM-MCXN947"\n#define BOARD_DEBUG_UART_BASEADDR (uint32_t) LPUART4\n'
@@ -67,11 +65,11 @@ PORT_SetPinMux(PORT1,9U,kPORT_MuxAlt2);
     ],
 )
 def test_conflicts_stop_work_before_compiler(port, attr, value):
-    _sdk, b, t, _pins = port
+    sdk, b, t, _pins = port
     setattr(t, attr, value)
     assert check_board(b)["blocked"]
     with pytest.raises(ValueError):
-        create(b)
+        create(b, sdk)
     with pytest.raises(ValueError):
         build(Path("output/mcx-uart"), b)
 
@@ -97,8 +95,10 @@ def test_rt_signal_and_ambiguous_mcx(port):
 
 def test_compile_database_and_drift(port, tmp_path):
     sdk, b, t, pins = port
-    create(b)
+    create(b, sdk)
     root, brief = project(b.name)
+    pins = root.resolve() / "sdk/mcuxsdk" / pins.relative_to(sdk)
+    sdk = root.resolve() / "sdk/mcuxsdk"
     assert not (root / "DEMO.md").exists()
     assert not (root / "REPORT.md").exists()
     with pytest.raises(ValueError):
@@ -132,3 +132,25 @@ def test_compile_database_and_drift(port, tmp_path):
     pins.write_text("changed")
     with pytest.raises(ValueError, match="SDK board source changed"):
         current_build(root, brief)
+
+
+def test_attach_invalidates_prior_build_inputs(port):
+    import shutil
+
+    from fpoc.sdk import attach
+
+    sdk, b, _, _ = port
+    create(b, sdk)
+    root, brief = project(b.name)
+    previous = fingerprint(root)
+    shutil.rmtree(root / "sdk")
+    attach(root, brief, sdk)
+    assert previous != fingerprint(root)
+
+
+def test_invalid_sdk_does_not_publish_partial_project(port):
+    sdk, b, _, _ = port
+    (sdk / "MCUX_VERSION").write_text("CURRENT_YEAR=25\nVERSION_MAJOR=09\nVERSION_MINOR=00\n")
+    with pytest.raises(ValueError, match="requires SDK"):
+        create(b, sdk)
+    assert not Path("output/mcx-uart").exists()

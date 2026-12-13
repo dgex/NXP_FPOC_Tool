@@ -7,6 +7,7 @@ from pathlib import Path
 import click
 
 from . import catalog, environment, evidence, nxp
+from . import sdk as project_sdks
 from .board import check_board
 from .build import build, doctor
 from .project import Brief, create, load_json, project
@@ -118,7 +119,9 @@ def trace(board, revision, term):
 @click.argument("role")
 def generate(name, role):
     """Stage a separate Config Tools candidate for review. Never edit SDK or app."""
-    emit(nxp.generate(*project(name), role))
+    root, brief = project(name)
+    os.environ["FPOC_SDK"] = str(project_sdks.project_sdk(root))
+    emit(nxp.generate(root, brief, role))
 
 
 @cli.command()
@@ -162,9 +165,18 @@ def cite(source, path, term, page):
 
 @cli.command()
 @click.argument("brief", type=click.Path(exists=True, path_type=Path))
-def check(brief):
+@click.option("--sdk", type=Path)
+def check(brief, sdk):
     """Check a brief against the installed SDK board port before coding."""
-    result = check_board(Brief.model_validate(load_json(brief)))
+    b = Brief.model_validate(load_json(brief))
+    root = Path("output") / b.name
+    if brief.resolve() == (root / "brief.json").resolve():
+        source = project_sdks.project_sdk(root)
+    else:
+        source = sdk or os.getenv("FPOC_SDK")
+    if not source:
+        raise click.ClickException(f"Select --sdk PATH. SDK: {project_sdks.DOWNLOAD}")
+    result = check_board(b, project_sdks.workspace(source)[0])
     emit(result)
     if result["blocked"]:
         raise click.ClickException("Resolve the SDK or resource conflicts before building")
@@ -172,13 +184,23 @@ def check(brief):
 
 @cli.command()
 @click.argument("brief", type=click.Path(exists=True, path_type=Path))
-def init(brief):
+@click.option("--sdk", required=True, type=Path, help="User-selected MCUXpresso west workspace")
+def init(brief, sdk):
     """Validate a project JSON brief and generate isolated firmware starters."""
     b = Brief.model_validate(load_json(brief))
-    result = create(b)
+    result = create(b, sdk)
     if b.checks:
         evidence.render(*project(b.name))
     emit(result)
+
+
+@cli.command("attach-sdk")
+@click.argument("name")
+@click.option("--sdk", required=True, type=Path)
+def attach_sdk(name, sdk):
+    """Add a validated SDK to an existing project without replacing firmware."""
+    root, brief = project(name)
+    emit({"sdk": str(project_sdks.attach(root, brief, sdk)), "next": f"fpoc build {name}"})
 
 
 @cli.command()
@@ -298,6 +320,12 @@ def pack(name, reviewed, source_only):
 def main():
     try:
         cli(standalone_mode=False)
+    except click.MissingParameter as error:
+        message = error.format_message()
+        if error.param and error.param.name == "sdk":
+            message += f" Choose --sdk PATH. NXP SDK: {project_sdks.DOWNLOAD}"
+        click.echo(f"Error: {message}", err=True)
+        raise SystemExit(1) from error
     except (
         click.ClickException,
         click.Abort,

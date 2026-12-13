@@ -55,6 +55,7 @@ fpoc/panel/main.c
 fpoc/panel/pattern.h
 fpoc/project.py
 fpoc/rt1170.py
+fpoc/sdk.py
 fpoc/seeds.py
 fpoc/starter/CMakeLists.txt
 fpoc/starter/Kconfig
@@ -64,6 +65,7 @@ fpoc/vendor.py
 install.py
 pyproject.toml
 run.py
+tests/conftest.py
 tests/test_agents.py
 tests/test_board.py
 tests/test_card.c
