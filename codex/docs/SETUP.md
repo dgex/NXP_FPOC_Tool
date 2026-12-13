@@ -18,20 +18,38 @@ uv run --locked fpoc doctor
 uv run --locked fpoc find evkbmimxrt1060 hello_world --limit 1
 ```
 
-Configure replaces ignored `.fpoc/paths.json` and refreshes the index. Omit optional paths when already on PATH or unneeded. Environment variables FPOC_SDK, FPOC_DOCS, FPOC_WEST_BIN and ARMGCC_DIR override saved values. Restart running MCP servers after path changes. Use `uv run --locked fpoc index` after SDK updates. Unrecognized or boardless example.yml files are counted as skipped. A metadata match is only a candidate. Check local_cmake and verify target dependencies, core, memory config and restrictions on the installed release.
+Configure replaces ignored `.fpoc/paths.json` and refreshes the index. Omit optional paths when already on PATH or unneeded. Environment variables FPOC_SDK, FPOC_DOCS, FPOC_WEST_BIN and ARMGCC_DIR override saved values. Use `uv run --locked fpoc index` after SDK updates. Unrecognized or boardless example.yml files are counted as skipped. A metadata match is only a candidate. Check local_cmake and verify target dependencies, core, memory config and restrictions on the installed release.
 
-## Two local stdio servers
+## Board Migrator MCP integrations
 
-| Name | Launch from checkout root | Available tools |
-| --- | --- | --- |
-| fpoc-sdk | `uv run --locked fpoc serve sdk` | find_examples, cite_source, check_board, device_pin, trace_board |
-| fpoc-lab | `uv run --locked fpoc serve lab` | preflight, start_project, project_status |
+The Codex edition uses the three integrations listed in the Board Migrator 1.0.0 package under `docs/installation_guide.md`, section 5. Its `docs/ARCHITECTURE.md` shows the same three names. The skills run local checks and builds through `uv run --locked fpoc`. No Python MCP server runs in this workspace.
 
-For a client launched elsewhere, use the executable path for uv and prefix the argument list with `"--directory", "ABSOLUTE_WORKBENCH_PATH"`. These two stdio services run locally. The optional ChipDocs server connects to NXP over HTTPS. If project-level settings are unavailable, register the two stdio commands in the client. For VS Code, consult the [MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) for the active harness. For a client with a separate skills directory, copy the four skill folders together, preserving sibling links. Keep the workbench as the working directory. No global client settings are changed by this repository.
+For a CLI smoke test run `uv run --locked pytest -q tests/test_cli.py`. For the firmware workflow, run `uv run --locked fpoc doctor`, then use `find`, `cite`, `pin`, `trace`, `check`, `init`, `build` and `status` as described in the [tutorial](../README.md). Run commands from the workbench directory. For another working directory use `uv --directory /absolute/path/to/codex run --locked fpoc doctor`.
 
-Ask the agent to call preflight and find_examples for `frdmmcxn947` with query `lpuart edma`. If tools are missing, check the workspace trust, cwd and uv executable. Run `uv run --locked pytest tests/test_mcp.py -q` to exercise the wire protocol independently.
+### chipdocs
 
-See [NXP data and Config Tools](NXP.md) for local registration and ChipDocs sign-in. Optional integrations follow the [Board Migrator guide](https://community.nxp.com/t5/Agentic-AI-Development/Getting-Started-with-Board-Migrator-Port-Your-Firmware-to-an-NXP/ta-p/2434886/jump-to/first-unread-message). Use approved chipdocs access for missing device references. The MCUXpresso extension can help discover installed tools and probes. Use an approved J-Link MCP or MCUXpresso with LinkServer for programming and debugging. Those services are separate and are neither installed nor impersonated by this tool.
+This is the only shared service address in the distribution. Use either the project-level Codex TOML or the alternative MCP JSON for your client. Follow [NXP data and ChipDocs sign-in](NXP.md#chipdocs) when remote lookup is authorized. If unavailable, use approved local documentation and record which facts remain unverified.
+
+### mcuxpresso-tools
+
+Enable MCUXpresso for VS Code from [NXP Semiconductors](https://marketplace.visualstudio.com/publishers/NXPSemiconductors) in a compatible host. Check the client tool list for `mcuxpresso-tools`. If exposed, use SDK repository, supported board and toolchain discovery before creating a project. It can also help inspect an ELF or linker script. Board Migrator supplies no universal standalone server URL or executable for this extension. A separate Codex session may lack access even when VS Code has the extension. In that case continue with the workbench CLI.
+
+### jlink
+
+For authorized probe work, Board Migrator references the [J-Link MCP extension](https://marketplace.visualstudio.com/items?itemName=Klievan.jlink-mcp) and its [source](https://github.com/klievan/jlink-mcp). Install the approved extension, Node.js and required probe backend separately. If the host already provides `jlink`, use that entry. For manual registration, verify the actual installed extension directory and use the following TOML in your personal Codex settings. Replace the example path first.
+
+```toml
+[mcp_servers.jlink]
+command = "node"
+args = ["/absolute/path/to/klievan.jlink-mcp-VERSION/out/mcp/standalone.js"]
+required = false
+```
+
+The path may change after extension upgrades. The SEGGER backend may also need `JLINK_INSTALL_DIR` pointing to the installed software. Verify the intended board, probe serial and authorization before connecting, resetting or writing flash. The extension is optional for building.
+
+### Upgrade from v0.3.0
+
+Use a fresh extraction or update the checkout and run `uv sync --locked`. If you manually added `fpoc-sdk` or `fpoc-lab` to a separate client configuration, remove those two entries and restart the client. No global agent settings are modified by the workbench. Keep your existing SDK, personal credentials and project backups outside the release ZIP.
 
 ## Local references and confidentiality
 

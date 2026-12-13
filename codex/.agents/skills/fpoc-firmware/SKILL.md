@@ -3,7 +3,7 @@ name: fpoc-firmware
 description: Implement MCUXpresso firmware from board-matched SDK examples and build it incrementally for MCX or i.MX RT.
 ---
 
-Build the baseline in a trusted workspace with `uv run --locked fpoc build NAME`. Work in output/NAME/firmware/ROLE. Keep the SDK unchanged. A driver seed inherits its own board port. The default console uses hello_world. Changing seed text after init does not regenerate files.
+Build the baseline in a trusted workspace with `uv run --locked fpoc build NAME`. Work in output/NAME/firmware/ROLE. Keep the SDK unchanged. When available, use `mcuxpresso-tools` for example discovery or linker and image analysis. Keep the build in the CLI so compiler diagnostics remain in the project log. A driver seed inherits its own board port. The default console uses hello_world. Changing seed text after init does not regenerate files.
 
 Compare only the relevant app.h, hardware_init.c, pin_mux.c, clock_config.c, prj.conf and CMake entries. When combining examples, keep one startup, clock tree, pin initialization path and interrupt owner. Bring over only required modules. Preserve source notices. Generate custom pin and clock files in the project using Config Tools when available. Check the build actually compiles them and trace initialization from main. Re-run [fit](../fpoc-fit/SKILL.md) on routing changes.
 

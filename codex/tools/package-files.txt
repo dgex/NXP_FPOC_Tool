@@ -38,15 +38,14 @@ fpoc/panel/pattern.h
 fpoc/project.py
 fpoc/rt1170.py
 fpoc/seeds.py
-fpoc/servers.py
 fpoc/starter/CMakeLists.txt
 fpoc/starter/Kconfig
 fpoc/starter/main.c
 fpoc/starter/prj.conf
 pyproject.toml
 tests/test_board.py
+tests/test_cli.py
 tests/test_card.c
-tests/test_mcp.py
 tests/test_nxp.py
 tests/test_setup.py
 tests/test_workflow.py

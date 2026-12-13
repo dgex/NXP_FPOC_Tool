@@ -7,7 +7,6 @@ import pytest
 
 from fpoc import catalog, evidence
 from fpoc.project import Brief, create, digest, fingerprint, load_json, project, save
-from fpoc.servers import start_project
 
 BASE = Path(__file__).resolve().parents[1]
 ROW = b'{"check":"boot_evk","value":1,"unit":"flag"}\n'
@@ -145,7 +144,7 @@ def test_restrictions(workspace, monkeypatch):
         with pytest.raises(ValueError):
             catalog.lookup("docs", path, "x")
     with pytest.raises(ValueError):
-        start_project("../examples/rt-boot.json")
+        project("../examples/rt-boot.json")
     (workspace / "outside.md").write_text("hello")
     try:
         (workspace / "examples/link.md").symlink_to(workspace / "outside.md")

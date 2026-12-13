@@ -2,13 +2,13 @@
 
 **Build a first working MCX or i.MX RT application from an MCUXpresso SDK example.** The workbench helps a field application engineer select a matching board port, check its pin mux and clock assumptions, modify firmware and reproduce the build. A working UART example and a tested RT1170 display project are included.
 
-[Download v0.3.0](https://github.com/dgex/NXP_FPOC_Tool/releases/download/codex-v0.3.0/FPOC-Codex-0.3.0.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/codex-v0.3.0) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring) · [Troubleshooting](#troubleshooting)
+[Download v0.4.0](https://github.com/dgex/NXP_FPOC_Tool/releases/download/codex-v0.4.0/FPOC-Codex-0.4.0.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/codex-v0.4.0) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring) · [Troubleshooting](#troubleshooting)
 
 ## Choose a starting point
 
 | Your goal | What you need | Start here |
 | --- | --- | --- |
-| Try the agent tools | uv, Python 3.11 or newer, dependency access | [Smoke test](#install-and-test-the-workbench) |
+| Try the CLI | uv, Python 3.11 or newer, dependency access | [Smoke test](#install-and-test-the-workbench) |
 | Build the MCXN947 UART example | MCUXpresso SDK, west, CMake, Ninja, Git and Arm GNU | [First build](#build-your-first-firmware) |
 | Start your own project | A working SDK installation and the intended behavior | [Codex prompts](#work-with-codex) or [project brief](#describe-a-new-project) |
 | Check exact package balls and clocks | Your authorized Board Migrator 1.0.0 ZIP | [NXP checks](#check-pins-clocks-and-wiring) |
@@ -19,17 +19,19 @@ The command line works independently of Codex. Firmware builds run locally. No b
 
 ## Install and test the workbench
 
-1. Sign in to GitHub using an account with repository access. Download the **FPOC-Codex-0.3.0.zip** release asset and extract it to a writable directory. Alternatively, clone the repository and enter `NXP_FPOC_Tool/codex`.
+**Upgrading from v0.3.0?** Extract into a fresh folder and reopen Codex. The two workbench MCP servers were removed in v0.4.0. If you also registered them manually in a client, remove those old entries there. Current skills call the CLI directly.
+
+1. Sign in to GitHub using an account with repository access. Download the **FPOC-Codex-0.4.0.zip** release asset and extract it to a writable directory. Alternatively, clone the repository and enter `NXP_FPOC_Tool/codex`.
 2. Open **the folder containing this README, pyproject.toml and uv.lock** as the Codex workspace. Confirm that the hidden `.agents/` and `.codex/` directories survived extraction. Run every command below from this folder.
 3. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) through your approved software channel. Use Python 3.11 or newer. The first sync needs access to a package index or a prepared cache. Review the source and project settings before trusting the workspace.
 
 ```sh
 uv sync --locked
-uv run --locked pytest -q tests/test_mcp.py
+uv run --locked pytest -q tests/test_cli.py
 uv run --locked fpoc doctor
 ```
 
-Expect **one passing test**. It launches both local MCP servers over stdio, checks all eight tool names and exercises them with a temporary SDK fixture. It also checks that an existing project cannot be replaced. At this point `doctor` can report an unconfigured SDK and missing optional tools. The test does not connect to a board or ChipDocs.
+Expect **two passing tests**. They check the workspace configuration and exercise the CLI with a temporary SDK fixture, including the guard against replacing an existing project. At this point `doctor` can report an unconfigured SDK and missing optional tools. These tests work offline after dependency setup.
 
 **Host coverage.** Development and firmware validation used Linux x86-64. PowerShell examples are included for Windows users. Windows builds and hardware access have not been validated. See [validation history](docs/VALIDATION.md) for the specific compiler, SDK and hardware used.
 
@@ -50,7 +52,7 @@ uv run --locked fpoc doctor
 | Folder containing west | The SDK Python environment's executable directory | `C:/NXP/sdk-venv/Scripts` or `/opt/nxp/sdk-venv/bin` |
 | Arm GNU root | Parent of the bin directory containing arm-none-eabi-gcc | `C:/NXP/arm-gnu` or `/opt/arm-gnu` |
 
-On first setup, press Enter for tools already on PATH. The command indexes the SDK and saves paths in `.fpoc/paths.json`. Check that `doctor` finds the expected SDK, west, arm-none-eabi-gcc, CMake, Ninja and Git. Reopen the workspace after setup so running MCP servers use the new paths.
+On first setup, press Enter for tools already on PATH. The command indexes the SDK and saves paths in `.fpoc/paths.json`. Check that `doctor` finds the expected SDK, west, arm-none-eabi-gcc, CMake, Ninja and Git. The next CLI call reads the saved paths.
 
 For scripted provisioning or a dedicated document directory, use `fpoc configure`. Include all desired paths each time because this command replaces the saved settings.
 
@@ -86,7 +88,7 @@ To change the application, edit the generated source, run build again, then chec
 
 ## Work with Codex
 
-Open the extracted workspace in an approved Codex client and enable its trusted project settings. Ask Codex to call `preflight` and `find_examples` once. If the tools are absent, follow [the connection guide](docs/SETUP.md). These prompts work as starting points.
+Open the extracted workspace in an approved Codex client and enable its trusted project settings. Ask Codex to run `uv run --locked fpoc doctor` and `uv run --locked fpoc find frdmmcxn947 "lpuart polling" --limit 2`. See [the connection guide](docs/SETUP.md) for optional Board Migrator integrations. These prompts work as starting points.
 
 **Create a project**
 
@@ -107,13 +109,11 @@ Keep the exact board variant, core, SDK release, attached hardware and intended 
 ```mermaid
 flowchart TD
     FAE["FAE request"] --> CX["Codex + four project skills"]
-    CX --> SDK["fpoc-sdk MCP · lookup and static checks"]
-    CX --> LAB["fpoc-lab MCP · setup inspection and projects"]
-    CX -. "optional OAuth" .-> CD["NXP ChipDocs"]
-    CX --> CLI["Explicit CLI commands"]
-    SDK --> CORE["Shared Python modules"]
-    LAB --> CORE
-    CLI --> CORE
+    CX -. "reference lookup" .-> CD["chipdocs"]
+    CX -. "SDK and image discovery" .-> MX["mcuxpresso-tools"]
+    CX -. "authorized debug" .-> JL["jlink"]
+    CX --> CLI["uv run --locked fpoc"]
+    CLI --> CORE["Python modules"]
     CORE --> IDX["Local SDK index and board sources"]
     CORE --> ZIP["Verified Board Migrator ZIP and indexed board documents"]
     CORE --> APP["output/NAME/firmware/ROLE"]
@@ -135,22 +135,17 @@ The agent selects and adapts firmware. The Python commands perform repeatable ch
 | [fpoc-firmware](.agents/skills/fpoc-firmware/SKILL.md) | Adapt drivers, preserve initialization and build incrementally | Editable firmware, ELF and logs |
 | [fpoc-debug](.agents/skills/fpoc-debug/SKILL.md) | Isolate the first failure in a build, boot path, fault or peripheral | A focused diagnostic and a verification step |
 
-### Local MCP tools
+### Board Migrator MCP integrations
 
-The workspace registers local Python processes through [.codex/config.toml](.codex/config.toml). The [.mcp.json](.mcp.json) file provides equivalent definitions for compatible clients. Use one configuration mechanism per client. Both local servers communicate over standard input and output.
+The four skills invoke the workbench CLI directly. The optional integrations follow section 5 of the Board Migrator 1.0.0 installation guide. Use the following servers only when available and authorized.
 
-| Server | Tool | CLI equivalent | Purpose |
-| --- | --- | --- | --- |
-| fpoc-sdk | `find_examples` | `find` | Rank installed examples by board, core and query |
-| fpoc-sdk | `cite_source` | `cite` | Return short excerpts with source lines or PDF pages |
-| fpoc-sdk | `check_board` | `check` | Compare the brief with the installed board port |
-| fpoc-sdk | `device_pin` | `pin` | Return a single pad's ball and possible functions |
-| fpoc-sdk | `trace_board` | `trace` | Retrieve indexed net, BOM or schematic references |
-| fpoc-lab | `preflight` | `doctor` | Locate installed tools and the SDK |
-| fpoc-lab | `start_project` | `init` | Create an isolated application from a brief |
-| fpoc-lab | `project_status` | `status` | Report missing decisions and build freshness |
+| Server | Role | How it becomes available |
+| --- | --- | --- |
+| `chipdocs` | Verify NXP documentation and hardware facts | Per-user OAuth at the shared NXP endpoint in [.codex/config.toml](.codex/config.toml) or [.mcp.json](.mcp.json) |
+| `mcuxpresso-tools` | Discover SDKs, toolchains and examples, inspect linker scripts and images | MCUXpresso for VS Code in a client that exposes its tools |
+| `jlink` | Authorized probe access, flash verification and runtime debugging | J-Link MCP extension or its installed Node.js entry point, with a supported probe backend |
 
-Builds, configuration generation and hardware operations use separate commands. Neither local MCP server exposes a flash or arbitrary shell tool. The optional ChipDocs entry is a remote service with individual authentication.
+See [installation and client setup](docs/SETUP.md#board-migrator-mcp-integrations) for host-specific configuration. All three are optional for local firmware builds. Pin and clock generation uses Board Migrator's local script and Config Tools. The build calls west directly so diagnostics stay in the project log.
 
 ### How a build is checked
 
@@ -215,9 +210,9 @@ Automatic import supports selected single-C-file BSD-3-Clause driver examples wi
 ```text
 codex/
 ├── .agents/skills/        Four Codex skills and their descriptors
-├── .codex/config.toml     Project MCP configuration for Codex
-├── .mcp.json              Alternative MCP configuration
-├── fpoc/                  Python commands, servers and C starters
+├── .codex/config.toml     Optional ChipDocs endpoint for Codex
+├── .mcp.json              ChipDocs endpoint for compatible clients
+├── fpoc/                  Python commands, board checks and C starters
 ├── examples/              Reusable project briefs
 ├── docs/                  Setup, NXP integration and hardware guides
 ├── tests/                 Host and integration tests
@@ -305,7 +300,7 @@ The image is `output/rt1170-display/build/display.elf`. Follow the [hardware gui
 
 | Symptom | Next check |
 | --- | --- |
-| No skills or MCP tools | Open the folder containing pyproject.toml. Confirm workspace trust and that the client can find uv. Run the MCP smoke test again. |
+| No skills or CLI commands | Open the folder containing pyproject.toml. Confirm workspace trust and that the client can find uv. Run the CLI smoke test again. |
 | SDK not found or wrong version | Run setup again. Check environment overrides and the MCUX_VERSION file. |
 | Search finds metadata only | Check local_cmake. Install the relevant SDK example, device and component repositories and rerun index. |
 | Wrong board or core | Verify EVK, EVKB or EVKC and use the full target returned by find. Check the selected Arm GCC configuration. |

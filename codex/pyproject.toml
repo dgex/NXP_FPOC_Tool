@@ -1,10 +1,9 @@
 [project]
 name = "fae-fpoc"
-version = "0.3.0"
+version = "0.4.0"
 description = "Local MCUXpresso proof-of-concept workbench for field applications engineers"
 requires-python = ">=3.11"
 dependencies = [
-  "mcp>=1.21,<2",
   "pydantic>=2.10,<3",
   "pyserial>=3.5,<4",
   "click>=8.1,<9",

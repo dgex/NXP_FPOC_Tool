@@ -1,4 +1,4 @@
-"""Explicit local builds. No shell, flashing or MCP command execution."""
+"""Build trusted firmware through west without flashing hardware."""
 
 import os
 import re

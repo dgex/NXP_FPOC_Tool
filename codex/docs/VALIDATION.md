@@ -29,7 +29,7 @@ cc -Wall -Wextra -Werror -fsanitize=address,undefined tests/test_card.c -o /tmp/
 /tmp/fpoc-card > /tmp/fpoc-preview.ppm
 ```
 
-The tests exercise both MCP services over stdio, example selection and import, numeric and malformed records, serial simulation, stale evidence, resource collisions, path restrictions, manifest integrity and deterministic packaging. The POSIX pseudoterminal test uses fixture firmware. The C test renders the same RGB565 pattern as the panel firmware. The [preview](display-preview.png) is a host render.
+The tests exercise the CLI with a temporary SDK fixture, the project MCP configuration, example selection and import, numeric and malformed records, serial simulation, stale evidence, resource collisions, path restrictions, manifest integrity and deterministic packaging. The POSIX pseudoterminal test uses fixture firmware. The C test renders the same RGB565 pattern as the panel firmware. The [preview](display-preview.png) is a host render.
 
 The index recognized 1,812 example.yml files and skipped 221 files without usable board mappings or parseable metadata in the validation checkout. Use `uv run --locked fpoc find frdmmcxn947 "lpuart edma" --limit 1` to reproduce the context-size example. The CLI response was measured with wc -c and compared with examples/driver_examples/lpuart/edma_transfer/example.yml. This is a single query, with no measurement of billed tokens or end-to-end savings.
 

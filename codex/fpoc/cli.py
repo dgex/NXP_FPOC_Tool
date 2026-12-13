@@ -296,15 +296,6 @@ def pack(name, reviewed, source_only):
     emit(evidence.package(*project(name), source_only=source_only))
 
 
-@cli.command()
-@click.argument("service", type=click.Choice(["sdk", "lab"]))
-def serve(service):
-    """Start a local MCP server over stdio."""
-    from .servers import lab, sdk
-
-    (sdk if service == "sdk" else lab).run(transport="stdio")
-
-
 def main():
     try:
         cli(standalone_mode=False)

@@ -1,13 +1,3 @@
-[mcp_servers.fpoc-sdk]
-command = "uv"
-args = ["run", "--locked", "fpoc", "serve", "sdk"]
-env_vars = ["FPOC_SDK", "FPOC_DOCS"]
-
-[mcp_servers.fpoc-lab]
-command = "uv"
-args = ["run", "--locked", "fpoc", "serve", "lab"]
-env_vars = ["FPOC_SDK", "ARMGCC_DIR"]
-
 [mcp_servers.chipdocs]
 url = "https://mcp.gw.ext.nxp.com/mcp"
 required = false
