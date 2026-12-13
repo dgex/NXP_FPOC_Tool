@@ -15,9 +15,11 @@ def configure(sdk, docs, west_bin, armgcc):
     )
 
 
-def load_paths():
-    if SETTINGS.exists():
-        paths = json.loads(SETTINGS.read_text("utf8"))
+def load_paths(shared=None):
+    for file in [SETTINGS, *([shared / SETTINGS] if shared else [])]:
+        if not file.exists():
+            continue
+        paths = json.loads(file.read_text("utf8"))
         for key in ("FPOC_SDK", "FPOC_DOCS", "FPOC_WEST_BIN", "ARMGCC_DIR"):
             if key in paths:
                 os.environ.setdefault(key, paths[key])

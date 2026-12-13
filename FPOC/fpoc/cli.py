@@ -6,7 +6,7 @@ from pathlib import Path
 
 import click
 
-from . import catalog, environment, evidence, nxp
+from . import catalog, environment, evidence, library, nxp, workspace
 from . import sdk as project_sdks
 from .board import check_board
 from .build import build, doctor
@@ -23,10 +23,48 @@ def cli(ctx):
     """Create and verify MCUXpresso fast proofs of concept. Run from the workspace root."""
 
     if ctx.invoked_subcommand not in ("configure", "setup"):
-        environment.load_paths()
+        current = workspace.active()
+        environment.load_paths(workspace.ENGINE if current else None)
+        if current:
+            shared = workspace.ENGINE / nxp.SETTINGS
+            if shared.is_file() and not nxp.SETTINGS.exists():
+                tools = load_json(shared).get("tools")
+                if tools:
+                    os.environ.setdefault("MCUX_CONFIG_TOOLS_PATH", tools)
+            if ctx.invoked_subcommand == "doctor" and Path("sdk.json").is_file():
+                os.environ["FPOC_SDK"] = load_json(Path("sdk.json"))["workspace"]
 
 
 DIRECTORY = click.Path(exists=True, file_okay=False, path_type=Path)
+
+
+@cli.command()
+@click.argument("name")
+@click.option("--parent", type=Path, help="Parent directory for the new workspace")
+def new(name, parent):
+    """Create an independent project folder alongside the toolkit."""
+    if parent is None:
+        parent = Path.cwd().parent if workspace.active() else workspace.ENGINE.parent / "Projects"
+    emit(workspace.scaffold(name, parent))
+
+
+@cli.group("library")
+def library_commands():
+    """Read project documents and selected shared references."""
+
+
+@library_commands.command("list")
+def list_documents():
+    """Show available references in search order."""
+    emit(list(library.references()))
+
+
+@library_commands.command("search")
+@click.argument("term")
+@click.option("--limit", type=click.IntRange(1, 50), default=5)
+def search_documents(term, limit):
+    """Find literal labels with short excerpts and PDF page numbers."""
+    emit(library.search(term, limit))
 
 
 @cli.command()
@@ -115,10 +153,14 @@ def trace(board, revision, term):
 
 
 @cli.command()
-@click.argument("name")
-@click.argument("role")
+@click.argument("name", required=False)
+@click.argument("role", required=False)
 def generate(name, role):
     """Stage a separate Config Tools candidate for review. Never edit SDK or app."""
+    if role is None:
+        role, name = name, None
+    if not role:
+        raise click.UsageError("Supply a role")
     root, brief = project(name)
     os.environ["FPOC_SDK"] = str(project_sdks.project_sdk(root))
     emit(nxp.generate(root, brief, role))
@@ -139,7 +181,7 @@ def inspect_tools():
 
 
 def select_project_sdk(ctx, param, name):
-    if name:
+    if name or (workspace.active() and Path("brief.json").is_file()):
         root, _ = project(name)
         os.environ["FPOC_SDK"] = str(project_sdks.project_sdk(root))
 
@@ -181,12 +223,15 @@ def cite(source, path, term, page):
 
 
 @cli.command()
-@click.argument("brief", type=click.Path(exists=True, path_type=Path))
+@click.argument("brief", default="brief.json", type=click.Path(exists=True, path_type=Path))
 @click.option("--sdk", type=Path)
 def check(brief, sdk):
     """Check a brief against the installed SDK board port before coding."""
     b = Brief.model_validate(load_json(brief))
-    root = Path("output") / b.name
+    current = workspace.active()
+    if current and current != b.name:
+        raise ValueError(f"Use name {current} in the project brief")
+    root = Path.cwd() if current else Path("output") / b.name
     if brief.resolve() == (root / "brief.json").resolve():
         source = project_sdks.project_sdk(root)
     else:
@@ -206,20 +251,28 @@ def init(brief, sdk):
     """Validate a project JSON brief and generate isolated firmware starters."""
     b = Brief.model_validate(load_json(brief))
     result = create(b, sdk)
+    root, brief = project(b.name)
+    if workspace.active():
+        workspace.refresh(root, brief, evidence.status(root, brief))
     if b.checks:
-        evidence.render(*project(b.name))
+        evidence.render(root, brief)
     emit(result)
 
 
 @cli.command("attach-sdk")
-@click.argument("name")
+@click.argument("name", required=False)
 @click.option("--sdk", required=True, type=Path)
 @click.option("--replace", is_flag=True, help="Rebind a shared SDK and invalidate prior builds.")
 def attach_sdk(name, sdk, replace):
     """Add a validated SDK to an existing project without replacing firmware."""
     root, brief = project(name)
     attached = project_sdks.attach(root, brief, sdk, replace=replace)
-    emit({"sdk": str(attached.parent), "next": f"fpoc build {name}"})
+    emit(
+        {
+            "sdk": str(attached.parent),
+            "next": f"fpoc build {name}" if name else "python run.py build",
+        }
+    )
 
 
 @cli.command()
@@ -229,7 +282,7 @@ def schema():
 
 
 @cli.command("build")
-@click.argument("name")
+@click.argument("name", required=False)
 def compile_project(name):
     """Compile trusted firmware via west and record ELF identities."""
     root, brief = project(name)
@@ -245,16 +298,19 @@ def compile_project(name):
                 }
             )
     finally:
+        if workspace.active():
+            workspace.refresh(root, brief, evidence.status(root, brief))
         if brief.checks:
             evidence.render(root, brief)
 
 
 @cli.command()
-@click.argument("name")
+@click.argument("name", required=False)
 def status(name):
     """Show firmware state and open issues."""
     root, brief = project(name)
     state = evidence.status(root, brief)
+    workspace.refresh(root, brief, state)
     if brief.checks:
         state["report"] = evidence.render(root, brief, state)
     emit(state)
@@ -267,10 +323,14 @@ def show_results(kind, results):
 
 
 @cli.command()
-@click.argument("name")
-@click.argument("file", type=click.Path(exists=True, path_type=Path))
+@click.argument("name", required=False)
+@click.argument("file", required=False, type=FILE)
 def replay(name, file):
     """Analyze JSONL offline. Never promote a replay to hardware evidence."""
+    if file is None:
+        if not name:
+            raise click.UsageError("Supply a replay file")
+        file, name = Path(name), None
     _, brief = project(name)
     show_results("replay", evidence.evaluate(brief, file.read_bytes()))
 
@@ -284,7 +344,7 @@ def ports():
 
 
 @cli.command()
-@click.argument("name")
+@click.argument("name", required=False)
 @click.option("--port", required=True)
 @click.option("--baud", default=115200, type=click.IntRange(1, 10000000))
 @click.option("--seconds", default=15, type=click.IntRange(1, 600))
@@ -316,12 +376,14 @@ def capture(name, port, baud, seconds, operator, confirm_flashed, send_echo8):
             ),
         )
     finally:
+        if workspace.active():
+            workspace.refresh(root, brief, evidence.status(root, brief))
         if brief.checks:
             evidence.render(root, brief)
 
 
 @cli.command()
-@click.argument("name")
+@click.argument("name", required=False)
 @click.option(
     "--reviewed",
     is_flag=True,

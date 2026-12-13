@@ -1,4 +1,4 @@
 interface:
-  display_name: "NXP FPOC Firmware"
-  short_description: "Build an MCU proof of concept from an SDK port"
-  default_prompt: "Use $nxp-fpoc to develop firmware for my MCX or i.MX RT board. Ask me which SDK release and workspace to use first."
+  display_name: "NXP FPOC Project"
+  short_description: "Create an FPOC workspace or develop MCX and i.MX RT firmware"
+  default_prompt: "Use $nxp-fpoc to create a new FPOC workspace. Ask for the project name and handle setup for me."

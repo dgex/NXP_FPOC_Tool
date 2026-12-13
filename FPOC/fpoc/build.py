@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from . import nxp
+from . import nxp, workspace
 from .board import inspect_target, port_file, sdk_version
 from .catalog import sdk_root
 from .project import digest, fingerprint, inside, load_json, save
@@ -152,13 +152,15 @@ def build(root, brief):
     }
     out = inside(root, "build")
     out.mkdir(exist_ok=True)
+    logs = inside(root, "logs") if (root / workspace.MARKER).is_file() else out
+    logs.mkdir(exist_ok=True)
     inside(out, "build.json").unlink(missing_ok=True)
     for target in brief.targets:
         role = target.role
         with tempfile.TemporaryDirectory(dir=out.resolve()) as tmp:
             dest = Path(tmp) / "app"
             args = west_args(target, (root / "firmware" / role).resolve(), dest)
-            log = inside(out, role + ".log")
+            log = inside(logs, role + ".log")
             with log.open("wb") as stream:
                 result = subprocess.run(
                     args,

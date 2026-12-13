@@ -9,6 +9,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from . import workspace
 from .board import conflicts
 from .catalog import NAME, TARGET, inside
 from .sdk import attach
@@ -138,10 +139,17 @@ def output():
     return root
 
 
-def project(name):
-    if not re.fullmatch(NAME, name):
-        raise ValueError("Use the project name, without a path")
-    root = inside(output(), name)
+def project(name=None):
+    current = workspace.active()
+    if current:
+        if name and name.lower() != current:
+            raise ValueError(f"This workspace belongs to {current}")
+        name = current
+        root = Path.cwd()
+    else:
+        if not name or not re.fullmatch(NAME, name):
+            raise ValueError("Supply a project name or run from a single-project workspace")
+        root = inside(output(), name)
     brief = Brief.model_validate(load_json(inside(root, "brief.json")))
     if brief.name != name:
         raise ValueError("Project and brief names differ")
@@ -149,10 +157,13 @@ def project(name):
 
 
 def create(brief, source):
-    root = output()
+    current = workspace.active()
+    if current and current != brief.name:
+        raise ValueError(f"Use name {current} in the project brief")
+    root = Path.cwd() if current else output()
     root.mkdir(exist_ok=True)
-    dest = inside(root, brief.name)
-    if dest.exists():
+    dest = root if current else inside(root, brief.name)
+    if not current and dest.exists():
         raise ValueError(f"{dest} already exists. Resume with fpoc status {brief.name}")
     collisions = [msg for t in brief.targets for msg in conflicts(t)]
     if collisions:
@@ -173,13 +184,37 @@ def create(brief, source):
                 "## Run\n\nTODO Describe the demo, expected output, recovery and limitations.\n",
                 "utf8",
             )
-        p.rename(dest)
+        if current:
+            install_starter(p, dest)
+        else:
+            p.rename(dest)
     return {
         "project": str(dest),
         "sdk": str(sdk.parent),
         "issues": brief.gaps(),
-        "next": f"fpoc build {brief.name}",
+        "next": "python run.py build" if current else f"fpoc build {brief.name}",
     }
+
+
+def install_starter(stage, root):
+    # Publish the brief last so other commands only see a complete project.
+    lock = root / ".fpoc/init.lock"
+    lock.mkdir()
+    moved = []
+    try:
+        entries = sorted(stage.iterdir(), key=lambda path: path.name == "brief.json")
+        for path in entries:
+            if inside(root, path.name).exists():
+                raise ValueError(f"{path.name} already exists. Resume with fpoc status")
+        for path in entries:
+            path.rename(root / path.name)
+            moved.append(path)
+    except BaseException:
+        for path in reversed(moved):
+            (root / path.name).rename(path)
+        raise
+    finally:
+        lock.rmdir()
 
 
 def sources(root):
@@ -214,5 +249,7 @@ def fingerprint(root):
     # Reattaching even the same release requires a new build and bench evidence.
     key = "sdk.json" if inside(root, "sdk.json").exists() else "sdk/snapshot-id"
     files[key] = digest(inside(root, key).read_bytes())
+    if (root / workspace.MARKER).is_file():
+        files["hardware.yaml"] = digest(inside(root, "hardware.yaml").read_bytes())
     files["brief.json"] = digest((root / "brief.json").read_bytes())
     return digest(json.dumps(files, sort_keys=True).encode())

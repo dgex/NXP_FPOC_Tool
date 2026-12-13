@@ -24,7 +24,9 @@ Download the ZIP. Give its local path to your coding agent or extract it and ope
 
 **3. Start the FPOC**
 
-> Run nxp-fpoc to start my FPOC. Ask me which SDK to use, which board I have, what is connected and what I want to demonstrate. Check pins and clocks, build the firmware and leave the board unprogrammed.
+> $nxp-fpoc Create a new project called RT1170-Display.
+
+In the 0.11.0 source tree, the skill creates the workspace and returns a folder link. Ask it to review your documents and start firmware when ready. [Single-project guide](FPOC/docs/WORKSPACES.md)
 
 You may need to reload your client, approve a download, accept licenses or complete a sign-in. Python 3.11+ is needed for dependency setup. A missing uv can be installed privately in the workspace. Windows supports automated tool packages through MCUXpresso Installer. Linux and macOS system packages may need manual installation.
 

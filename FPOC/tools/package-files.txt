@@ -26,6 +26,7 @@ START-HERE.md
 docs/CLIENTS.md
 docs/INSTALL.md
 docs/SETUP.md
+docs/WORKSPACES.md
 examples/mcx-checked.json
 examples/mcx-edma.json
 examples/mcx-uart.json
@@ -43,6 +44,7 @@ fpoc/cli.py
 fpoc/environment.py
 fpoc/evidence.py
 fpoc/installer.py
+fpoc/library.py
 fpoc/nxp.py
 fpoc/panel/main.c
 fpoc/panel/pattern.h
@@ -55,6 +57,8 @@ fpoc/starter/Kconfig
 fpoc/starter/main.c
 fpoc/starter/prj.conf
 fpoc/vendor.py
+fpoc/workspace.md
+fpoc/workspace.py
 install.py
 pyproject.toml
 run.py
