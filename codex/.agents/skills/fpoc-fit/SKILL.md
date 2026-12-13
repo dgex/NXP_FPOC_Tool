@@ -3,7 +3,7 @@ name: fpoc-fit
 description: Check the exact MCX or i.MX RT board, package, SDK port, pin mux, clocks and resource conflicts before selecting or changing firmware routes.
 ---
 
-Use `python run.py find BOARD "peripheral mode" --limit 3`. Re-index after SDK changes. Match EVK vs EVKB vs EVKC and the exact @core. Confirm a local CMake project and compatible memory config. Select a supported driver_examples subdirectory, or the default console board port as a baseline only.
+Use `python run.py find BOARD "peripheral mode" --limit 3`. For an existing project, run `python run.py index --project NAME` and append `--project NAME` to find and cite sdk commands. Re-index after SDK changes. Match EVK vs EVKB vs EVKC and the exact @core. Confirm a local CMake project and compatible memory config. Select a supported driver_examples subdirectory, or the default console board port as a baseline only.
 
 Use `python run.py pin BOARD_NAME PAD` for the package ball and candidate signals. Use `python run.py trace BOARD_NAME REVISION TERM` to check nets, BOM and schematic pages. A PDF hit is only a lead. A peripheral name alone can match an unrelated trigger. Specify the exact instance and signal. For a checked brief use examples/mcx-checked.json or examples/rt1170-checked.json and [the integration guide](../../../docs/NXP.md).
 

@@ -313,3 +313,20 @@ def test_only_expected_flash_layout():
         bad[offset] ^= 1
         with pytest.raises(ValueError):
             check_image(bad)
+
+
+@pytest.mark.parametrize("legacy_record", [False, True])
+def test_shared_sdk_evidence_checks(app, sdk, legacy_record):
+    root, _ = app
+    if legacy_record:
+        path = root / "build/build.json"
+        record = load_json(path)
+        record["sdk_sha256"] = "0" * 64
+        save(path, record)
+    simulate(app)
+    (sdk / "examples/unrelated.txt").write_text("unrelated SDK edit")
+    assert evidence.status(*app)["ready_for_review"]
+    (sdk.parent / "manifests/west.yml").write_text("new manifest")
+    state = evidence.status(*app)
+    assert not state["ready_for_review"]
+    assert "west manifest changed" in str(state["issues"])

@@ -1,4 +1,4 @@
-# Install FPOC Workbench 0.9.1 and build your first application
+# Install FPOC Workbench 0.10.0 and build your first application
 
 ## Start with three messages
 
@@ -14,7 +14,7 @@ Download the ZIP. Give its local path to your coding agent or extract it and ope
 
 **3. Start the FPOC**
 
-> Run nxp-fpoc to start my FPOC. Ask me which SDK to copy, which board I have, what is connected and what I want to demonstrate. Check pins and clocks, build the firmware and leave the board unprogrammed.
+> Run nxp-fpoc to start my FPOC. Ask me which SDK to use, which board I have, what is connected and what I want to demonstrate. Check pins and clocks, build the firmware and leave the board unprogrammed.
 
 You may need to reload your client, approve a download, accept licenses or complete a sign-in. Python 3.11+ is needed for dependency setup. A missing uv can be installed privately in the workspace. Windows supports automated tool packages through MCUXpresso Installer. Linux and macOS system packages may need manual installation.
 
@@ -24,8 +24,8 @@ Follow the manual steps 1–7 on a development computer. The first example build
 
 ## 1. Download and extract the package
 
-1. Sign in to GitHub with an account that has access to the private repository. Review [the NXP notice](../NXP-NOTICE.md) and its license links before proceeding.
-2. Open [the 0.9.1 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.9.1) and select **FPOC-Workbench-0.9.1.zip** under Assets. The automatic GitHub source archives contain the repository checkout.
+1. Review [the NXP notice](../NXP-NOTICE.md) and its license links before proceeding.
+2. Open [the 0.10.0 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.10.0) and select **FPOC-Workbench-0.10.0.zip** under Assets. The automatic GitHub source archives contain the repository checkout.
 3. Extract once into a short, writable location such as `C:/NXP/FPOC-Workbench` or `~/FPOC-Workbench`. Keep hidden directories. The selected NXP components are ready in `vendor/`. No Board Migrator download or installation is required.
 4. Open the folder containing **install.py**, **pyproject.toml** and **AGENTS.md** in your approved client. Open a terminal in that location. For a Git checkout, use the `codex/` subfolder.
 

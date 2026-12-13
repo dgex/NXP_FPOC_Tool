@@ -184,8 +184,9 @@ def status(root, brief):
     return state
 
 
-def report(root, brief):
-    state = status(root, brief)
+def report(root, brief, state=None):
+    if state is None:
+        state = status(root, brief)
     lines = [
         f"# {brief.name}",
         "",
@@ -264,9 +265,9 @@ def report(root, brief):
     return "\n".join(lines) + "\n"
 
 
-def render(root, brief):
+def render(root, brief, state=None):
     path = inside(root, "REPORT.md")
-    path.write_text(report(root, brief), "utf8")
+    path.write_text(report(root, brief, state), "utf8")
     return str(path)
 
 

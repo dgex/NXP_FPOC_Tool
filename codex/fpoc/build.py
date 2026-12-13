@@ -131,6 +131,7 @@ def build(root, brief):
         if port["errors"]:
             raise ValueError(f"{t.role} board check failed: " + " | ".join(port["errors"]))
     env = os.environ.copy()
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["FPOC_SDK"] = str(sdk.parent)
     env["SdkRootDirPath"] = str(sdk)
     west = shutil.which("west")
@@ -182,7 +183,7 @@ def build(root, brief):
             image = inside(out, role + ".elf")
             shutil.copyfile(elfs[0], image)
             record["images"][role] = digest(image.read_bytes())
-    if fingerprint(root) != record["inputs"]:
+    if project_sdk(root) != sdk or fingerprint(root) != record["inputs"]:
         raise ValueError("Project changed during build. Rebuild")
     save(out / "build.json", record)
     return record

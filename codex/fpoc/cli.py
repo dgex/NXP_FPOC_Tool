@@ -138,7 +138,22 @@ def inspect_tools():
     emit(doctor())
 
 
+def select_project_sdk(ctx, param, name):
+    if name:
+        root, _ = project(name)
+        os.environ["FPOC_SDK"] = str(project_sdks.project_sdk(root))
+
+
+project_option = click.option(
+    "--project",
+    callback=select_project_sdk,
+    expose_value=False,
+    help="Use the SDK attached to this project for discovery.",
+)
+
+
 @cli.command()
+@project_option
 def index():
     """Refresh local MCUXpresso example metadata from FPOC_SDK."""
     emit(catalog.index())
@@ -148,6 +163,7 @@ def index():
 @click.argument("target")
 @click.argument("query", default="")
 @click.option("--limit", default=5)
+@project_option
 def find(target, query, limit):
     """Find example candidates for board[@core]."""
     emit(catalog.examples(target, query, limit))
@@ -158,6 +174,7 @@ def find(target, query, limit):
 @click.argument("path")
 @click.argument("term")
 @click.option("--page", default=1)
+@project_option
 def cite(source, path, term, page):
     """Search a single relative document or source file."""
     emit(catalog.lookup(source, path, term, page))
@@ -197,10 +214,12 @@ def init(brief, sdk):
 @cli.command("attach-sdk")
 @click.argument("name")
 @click.option("--sdk", required=True, type=Path)
-def attach_sdk(name, sdk):
+@click.option("--replace", is_flag=True, help="Rebind a shared SDK and invalidate prior builds.")
+def attach_sdk(name, sdk, replace):
     """Add a validated SDK to an existing project without replacing firmware."""
     root, brief = project(name)
-    emit({"sdk": str(project_sdks.attach(root, brief, sdk)), "next": f"fpoc build {name}"})
+    attached = project_sdks.attach(root, brief, sdk, replace=replace)
+    emit({"sdk": str(attached.parent), "next": f"fpoc build {name}"})
 
 
 @cli.command()
@@ -237,7 +256,7 @@ def status(name):
     root, brief = project(name)
     state = evidence.status(root, brief)
     if brief.checks:
-        state["report"] = evidence.render(root, brief)
+        state["report"] = evidence.render(root, brief, state)
     emit(state)
 
 

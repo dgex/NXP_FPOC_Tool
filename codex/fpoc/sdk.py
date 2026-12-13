@@ -1,8 +1,9 @@
-"""Select and snapshot a trusted MCUXpresso west workspace for one project."""
+"""Bind a project to a trusted MCUXpresso west workspace."""
 
 import configparser
+import hashlib
+import json
 import os
-import shutil
 import tempfile
 import uuid
 from pathlib import Path
@@ -42,7 +43,55 @@ def workspace(source):
     return sdk, path
 
 
+def manifest_digest(sdk, manifest):
+    """Preserve the West metadata digest used by existing sdk.json attachments."""
+    config = (sdk.parent / ".west/config").read_bytes()
+    digest = hashlib.sha256()
+
+    def visit(directory):
+        with os.scandir(directory) as entries:
+            ordered = sorted(entries, key=lambda item: item.name)
+        for entry in ordered:
+            if entry.name in {".git", ".venv", "__pycache__"}:
+                continue
+            if entry.is_symlink() or (
+                os.name == "nt" and Path(entry.path).resolve() != Path(entry.path)
+            ):
+                raise ValueError(f"Linked SDK entry: {entry.path}")
+            if entry.is_dir():
+                visit(entry.path)
+            elif entry.is_file():
+                name = os.path.relpath(entry.path, manifest).replace(os.sep, "/")
+                digest.update(name.encode() + b"\0")
+                with open(entry.path, "rb") as stream:
+                    digest.update(hashlib.file_digest(stream, "sha256").digest())
+            else:
+                raise ValueError(f"Invalid SDK file: {entry.path}")
+
+    visit(manifest)
+    return hashlib.sha256(config + b"\0" + digest.hexdigest().encode()).hexdigest()
+
+
 def project_sdk(root):
+    reference = inside(root, "sdk.json")
+    if reference.exists():
+        try:
+            data = json.loads(reference.read_bytes())
+            source = Path(data["workspace"])
+            if not source.is_absolute() or source.resolve() != source:
+                raise ValueError("Expected an absolute workspace path without links")
+            sdk, manifest = workspace(source)
+            if (
+                sdk_version(sdk) != data["version"]
+                or manifest_digest(sdk, manifest) != data["manifest_sha256"]
+            ):
+                raise ValueError("SDK release or west manifest changed")
+            return sdk
+        except (KeyError, TypeError, ValueError, OSError) as exc:
+            raise ValueError(
+                f"{exc}. Run fpoc attach-sdk {root.name} --sdk PATH --replace"
+            ) from exc
+    # Existing projects retain the original snapshot and build identity.
     dest = inside(root, "sdk")
     if not dest.is_dir():
         raise ValueError(
@@ -60,30 +109,25 @@ def validate(sdk, brief):
         raise ValueError(" | ".join(errors[:4]))
 
 
-def exclude_metadata(directory, names):
-    ignored = {".git", "__pycache__", ".venv"}
-    for name in set(names) - ignored:
-        path = Path(directory) / name
-        if path.is_symlink() or (os.name == "nt" and path.resolve() != path):
-            raise ValueError(f"Cannot snapshot linked SDK entry {path}")
-    return ignored
-
-
-def attach(root, brief, source):
-    dest = inside(root, "sdk")
-    if dest.exists():
-        raise ValueError("Project SDK already exists. Use a new project to switch SDKs.")
+def attach(root, brief, source, *, replace=False):
+    reference = inside(root, "sdk.json")
+    if inside(root, "sdk").exists() or (reference.exists() and not replace):
+        raise ValueError("Project SDK already exists. Only shared references support --replace.")
     sdk, manifest = workspace(source)
-    if any(dest.resolve().is_relative_to(folder) for folder in (sdk, manifest)):
-        raise ValueError("Cannot copy an SDK into itself")
+    if any(root.resolve().is_relative_to(folder) for folder in (sdk, manifest)):
+        raise ValueError("Project must be outside the SDK")
     validate(sdk, brief)
+    data = {
+        "workspace": str(sdk.parent),
+        "version": brief.sdk,
+        "manifest_sha256": manifest_digest(sdk, manifest),
+        "attachment_id": uuid.uuid4().hex,
+    }
     with tempfile.TemporaryDirectory(dir=root) as tmp:
-        stage = Path(tmp).resolve() / "sdk"
-        (stage / ".west").mkdir(parents=True)
-        shutil.copyfile(sdk.parent / ".west/config", stage / ".west/config")
-        for folder in (sdk, manifest):
-            shutil.copytree(folder, stage / folder.name, ignore=exclude_metadata)
-        validate(workspace(stage)[0], brief)
-        (stage / "snapshot-id").write_text(uuid.uuid4().hex, "ascii")
-        stage.rename(dest)
-    return dest.resolve() / "mcuxsdk"
+        staged = Path(tmp) / "sdk.json"
+        staged.write_text(json.dumps(data, indent=2) + "\n", "utf8")
+        if replace:
+            staged.replace(reference)
+        else:
+            os.link(staged, reference)
+    return sdk

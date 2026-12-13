@@ -6,7 +6,7 @@ Develop MCX and i.MX RT proof-of-concept firmware from a matching MCUXpresso SDK
 
 ## Get the portable workbench
 
-[Download FPOC-Workbench-0.9.1.zip](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.9.1/FPOC-Workbench-0.9.1.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.9.1) · [Agent setup](codex/docs/CLIENTS.md) · [Architecture and tutorial](codex/README.md)
+[Download FPOC-Workbench-0.10.0.zip](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.10.0/FPOC-Workbench-0.10.0.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.10.0) · [Agent setup](codex/docs/CLIENTS.md) · [Architecture and tutorial](codex/README.md)
 
 ## Start with three messages
 
@@ -22,7 +22,7 @@ Download the ZIP. Give its local path to your coding agent or extract it and ope
 
 **3. Start the FPOC**
 
-> Run nxp-fpoc to start my FPOC. Ask me which SDK to copy, which board I have, what is connected and what I want to demonstrate. Check pins and clocks, build the firmware and leave the board unprogrammed.
+> Run nxp-fpoc to start my FPOC. Ask me which SDK to use, which board I have, what is connected and what I want to demonstrate. Check pins and clocks, build the firmware and leave the board unprogrammed.
 
 You may need to reload your client, approve a download, accept licenses or complete a sign-in. Python 3.11+ is needed for dependency setup. A missing uv can be installed privately in the workspace. Windows supports automated tool packages through MCUXpresso Installer. Linux and macOS system packages may need manual installation.
 
@@ -42,7 +42,7 @@ flowchart TD
     Start --> Fit["fpoc-fit: check board, core, package, pins and clocks"]
     References["Board schematics and device databases"] --> Fit
     ConfigTools["NXP Config Tools"] -. optional configuration candidates .-> Fit
-    Fit --> Init["FPOC CLI: validate and copy the SDK into output/NAME/sdk"]
+    Fit --> Init["FPOC CLI: validate and record the SDK in output/NAME/sdk.json"]
     Init --> Firmware["fpoc-firmware: adapt and build with the project SDK"]
     Firmware --> Build["ELF and build logs"]
     Firmware -->|Build or bring-up issue| Debug["fpoc-debug: diagnose and verify the fix"]

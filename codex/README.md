@@ -1,6 +1,6 @@
 # FPOC Workbench for MCX and i.MX RT
 
-[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.9.1/FPOC-Workbench-0.9.1.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.9.1) · [Agent setup](docs/CLIENTS.md) · [Workflow](#fpoc-workflow) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring)
+[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.9.0/FPOC-Workbench-0.9.0.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.9.0) · [Agent setup](docs/CLIENTS.md) · [Workflow](#fpoc-workflow) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring)
 
 **One ZIP contains the firmware CLI, five skills and the NXP components used by FPOC.** The installer, pin and clock checks, device tables and board document parsers work directly from `vendor/`. The package has no nested ZIP or migration workflow.
 
@@ -24,7 +24,7 @@ Download the ZIP. Give its local path to your coding agent or extract it and ope
 
 **3. Start the FPOC**
 
-> Run nxp-fpoc to start my FPOC. Ask me which SDK to copy, which board I have, what is connected and what I want to demonstrate. Check pins and clocks, build the firmware and leave the board unprogrammed.
+> Run nxp-fpoc to start my FPOC. Ask me which SDK to use, which board I have, what is connected and what I want to demonstrate. Check pins and clocks, build the firmware and leave the board unprogrammed.
 
 You may need to reload your client, approve a download, accept licenses or complete a sign-in. Python 3.11+ is needed for dependency setup. A missing uv can be installed privately in the workspace. Windows supports automated tool packages through MCUXpresso Installer. Linux and macOS system packages may need manual installation.
 
@@ -42,7 +42,7 @@ flowchart TD
     Start --> Fit["fpoc-fit: check board, core, package, pins and clocks"]
     References["Board schematics and device databases"] --> Fit
     ConfigTools["NXP Config Tools"] -. optional configuration candidates .-> Fit
-    Fit --> Init["FPOC CLI: validate and copy the SDK into output/NAME/sdk"]
+    Fit --> Init["FPOC CLI: validate and record the SDK in output/NAME/sdk.json"]
     Init --> Firmware["fpoc-firmware: adapt and build with the project SDK"]
     Firmware --> Build["ELF and build logs"]
     Firmware -->|Build or bring-up issue| Debug["fpoc-debug: diagnose and verify the fix"]
@@ -121,9 +121,15 @@ Environment variables `FPOC_SDK`, `FPOC_WEST_BIN`, `ARMGCC_DIR` and `FPOC_DOCS` 
 
 The agent asks which SDK release and workspace to use, even if setup found one. Choose a local workspace or visit [NXP SDK Builder](https://mcuxpresso.nxp.com/). Extract downloads first. IDE-only packages may lack west support. For a compatible checkout use [NXP's west manifests](https://github.com/nxp-mcuxpresso/mcuxsdk-manifests) or ask fpoc-installer for help.
 
-Replace `"PATH"` in CLI examples with the selected west workspace or its mcuxsdk directory. Use the same `--sdk "PATH"` for check and init. The CLI validates the release, board, core and example before creating firmware. Each project gets a separate copy under `output/NAME/sdk/` with mcuxsdk, the manifest directory and .west/config. Git history, virtual environments and Python caches are excluded. Use a workspace without linked SDK entries. Allow disk space for each copy. Keep it local and unchanged.
+Replace `"PATH"` in CLI examples with the selected west workspace or its mcuxsdk directory. Use the same `--sdk "PATH"` for check and init. The CLI validates the release, board, core and example before creating firmware. New projects share the selected read-only SDK. Each project records its absolute workspace path, release, west manifest digest and attachment ID in `output/NAME/sdk.json`. Keep the workspace accessible. Firmware, logs and build products stay under `output/NAME/`.
 
-Builds require this copy. For an older project without one, run `python run.py attach-sdk NAME --sdk "PATH"` and rebuild. To change SDKs, start a new project. For project-specific find and cite commands set FPOC_SDK to the project SDK directory and run `python run.py index` first.
+Existing projects with `output/NAME/sdk/` continue using that snapshot. For a project with neither attachment, run `python run.py attach-sdk NAME --sdk "PATH"`. To reconnect a moved shared workspace or accept a reviewed manifest change, add `--replace` and rebuild. Reattachment invalidates prior builds and bench evidence. Use a new project for a different release.
+
+Run `python run.py index --project NAME` before discovery, then add `--project NAME` to `find` and `cite sdk` to use the same SDK as the build. Refresh the index when switching SDKs.
+
+FPOC checks the SDK release, West configuration and manifest directory. It verifies the recorded board sources and headers, project inputs and ELF files when checking a build. Unrelated SDK edits leave builds and bench evidence current. Same-version edits to drivers, middleware or build scripts outside those checks can go undetected. If you change a dependency in place, rebuild affected projects and repeat any required bench checks. Changes to the West configuration or manifest directory require explicit reattachment.
+
+Keep releases in separate trusted workspaces. FPOC disables Python bytecode writes for West and uses project build directories. For filesystem enforcement, mount the SDK read-only or grant read-only access to the build account.
 
 ## Build your first firmware
 
@@ -189,8 +195,8 @@ flowchart TD
     end
     Setup --> SDK["Selected MCUXpresso west workspace"]
     SDK --> Check
-    Project --> Copy["Validated project SDK copy"]
-    Copy --> Build
+    Project --> SDKRef["Validated shared SDK reference"]
+    SDKRef --> Build
     Documents["Approved board documents"] --> Inputs
     Pins -. optional .-> CT["Config Tools and processor data"]
     CT --> Review["Candidate files for manual review"]
@@ -232,7 +238,7 @@ See [installation and client setup](docs/SETUP.md#board-migrator-mcp-integration
 | Discover | [catalog.py](fpoc/catalog.py), [environment.py](fpoc/environment.py) | Local paths and cached example metadata under `.fpoc/` |
 | Specify | [project.py](fpoc/project.py) | Typed brief, unique roles, project naming and input fingerprint |
 | Check the port | [board.py](fpoc/board.py), [nxp.py](fpoc/nxp.py), [_vendor.py](fpoc/_vendor.py) | SDK board, literal PinMux calls, resource conflicts and any requested NXP database checks |
-| Copy SDK | [sdk.py](fpoc/sdk.py) | Compatible west layout and board port before copying into the project |
+| Attach SDK | [sdk.py](fpoc/sdk.py) | Validate the west workspace, release and board port and record the SDK reference |
 | Seed | [seeds.py](fpoc/seeds.py) | Supported example layout, source license marker and separate application directory |
 | Compile | [build.py](fpoc/build.py) | Toolchain, actual board C sources in compile_commands.json and hashes of reviewed headers and ELF |
 | Resume | [evidence.py](fpoc/evidence.py) | Latest recorded inputs, image identity and optional serial evidence |

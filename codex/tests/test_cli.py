@@ -67,18 +67,28 @@ def test_local_workflow(tmp_path, sdk):
     assert "--sdk" in run("init", brief, ok=False).stderr
     assert "https://mcuxpresso.nxp.com/" in run("init", brief, "--sdk", "missing", ok=False).stderr
     assert not (tmp_path / "output/rt-boot").exists()
-    run("init", brief, "--sdk", str(sdk.parent))
-    local = tmp_path / "output/rt-boot/sdk"
-    assert (local / "mcuxsdk/MCUX_VERSION").is_file()
-    version = local / "mcuxsdk/MCUX_VERSION"
+    result = run("init", brief, "--sdk", str(sdk.parent))
+    assert result["sdk"] == str(sdk.parent)
+    root = tmp_path / "output/rt-boot"
+    assert not (root / "sdk").exists()
+    reference = root / "sdk.json"
+    previous = reference.read_bytes()
+    assert json.loads(previous)["workspace"] == str(sdk.parent)
     (sdk / "MCUX_VERSION").write_text("CURRENT_YEAR=25\nVERSION_MAJOR=09\nVERSION_MINOR=00\n")
-    assert not run("check", "output/rt-boot/brief.json")["blocked"]
-    assert version.read_text().startswith("CURRENT_YEAR=26")
-    shutil.rmtree(local)
-    assert "attach-sdk" in run("build", "rt-boot", ok=False).stderr
-    assert "requires SDK" in run("attach-sdk", "rt-boot", "--sdk", str(sdk), ok=False).stderr
+    assert "--replace" in run("check", "output/rt-boot/brief.json", ok=False).stderr
+    assert (
+        "requires SDK"
+        in run("attach-sdk", "rt-boot", "--sdk", str(sdk), "--replace", ok=False).stderr
+    )
+    assert reference.read_bytes() == previous
     (sdk / "MCUX_VERSION").write_text("CURRENT_YEAR=26\nVERSION_MAJOR=09\nVERSION_MINOR=00\n")
-    run("attach-sdk", "rt-boot", "--sdk", str(sdk))
-    assert "already exists" in run("attach-sdk", "rt-boot", "--sdk", str(sdk), ok=False).stderr
+    moved = sdk.parent.rename(tmp_path / "moved sdk")
+    assert "attach-sdk" in run("build", "rt-boot", ok=False).stderr
+    run("attach-sdk", "rt-boot", "--sdk", str(moved), "--replace")
+    assert not run("check", "output/rt-boot/brief.json")["blocked"]
+    assert run("index", "--project", "rt-boot")["indexed"] == 2
+    assert run("find", "myboard", "--project", "rt-boot")["total"] == 1
+    assert run("cite", "sdk", "examples/example.yml", "hello", "--project", "rt-boot")["matches"]
+    assert "already exists" in run("attach-sdk", "rt-boot", "--sdk", str(moved), ok=False).stderr
     assert run("status", "rt-boot")["bench"] == "pending"
-    assert "already exists" in run("init", brief, "--sdk", str(sdk), ok=False).stderr
+    assert "already exists" in run("init", brief, "--sdk", str(moved), ok=False).stderr

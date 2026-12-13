@@ -12,7 +12,7 @@ Open the extracted **FPOC-Workbench** folder in your approved coding agent. If y
 
 ## 3. Start the proof of concept
 
-> Run nxp-fpoc to start a new FPOC. Ask me which SDK to copy, which board I have and what I want to demonstrate. Check the pins and clocks, build the firmware and leave the board unprogrammed.
+> Run nxp-fpoc to start a new FPOC. Ask me which SDK to use, which board I have and what I want to demonstrate. Check the pins and clocks, build the firmware and leave the board unprogrammed.
 
 You can include your hardware in message 3. For example, ask for an M7 display test on MIMXRT1170-EVKB with RK055MHD091. A host may ask you to reload after installing skills. You handle license, administrator and sign-in prompts. [Installation details](docs/INSTALL.md) · [Agent profiles](docs/CLIENTS.md)
 
@@ -20,9 +20,11 @@ You can include your hardware in message 3. For example, ask for an M7 display t
 
 The agent asks which SDK release and workspace to use, even if setup found one. Choose a local workspace or visit [NXP SDK Builder](https://mcuxpresso.nxp.com/). Extract downloads first. IDE-only packages may lack west support. For a compatible checkout use [NXP's west manifests](https://github.com/nxp-mcuxpresso/mcuxsdk-manifests) or ask fpoc-installer for help.
 
-Replace `"PATH"` in CLI examples with the selected west workspace or its mcuxsdk directory. Use the same `--sdk "PATH"` for check and init. The CLI validates the release, board, core and example before creating firmware. Each project gets a separate copy under `output/NAME/sdk/` with mcuxsdk, the manifest directory and .west/config. Git history, virtual environments and Python caches are excluded. Use a workspace without linked SDK entries. Allow disk space for each copy. Keep it local and unchanged.
+Replace `"PATH"` in CLI examples with the selected west workspace or its mcuxsdk directory. Use the same `--sdk "PATH"` for check and init. The CLI validates the release, board, core and example before creating firmware. New projects share the selected read-only SDK. Each project records its absolute workspace path, release, west manifest digest and attachment ID in `output/NAME/sdk.json`. Keep the workspace accessible. Firmware, logs and build products stay under `output/NAME/`.
 
-Builds require this copy. For an older project without one, run `python run.py attach-sdk NAME --sdk "PATH"` and rebuild. To change SDKs, start a new project. For project-specific find and cite commands set FPOC_SDK to the project SDK directory and run `python run.py index` first.
+Existing projects with `output/NAME/sdk/` continue using that snapshot. For a project with neither attachment, run `python run.py attach-sdk NAME --sdk "PATH"`. To reconnect a moved shared workspace or accept a reviewed manifest change, add `--replace` and rebuild. Reattachment invalidates prior builds and bench evidence. Use a new project for a different release. FPOC verifies the SDK release, West metadata and recorded board files. If a driver or other dependency changes in place under the same release, rebuild affected projects and repeat any required bench checks.
+
+Run `python run.py index --project NAME` before discovery, then add `--project NAME` to `find` and `cite sdk` to use the same SDK as the build. Refresh the index when switching SDKs.
 
 ## Instructions for the agent
 

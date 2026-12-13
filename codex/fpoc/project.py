@@ -176,7 +176,7 @@ def create(brief, source):
         p.rename(dest)
     return {
         "project": str(dest),
-        "sdk": str(dest / "sdk"),
+        "sdk": str(sdk.parent),
         "issues": brief.gaps(),
         "next": f"fpoc build {brief.name}",
     }
@@ -212,6 +212,7 @@ def sources(root):
 def fingerprint(root):
     files = sources(root)
     # Reattaching even the same release requires a new build and bench evidence.
-    files["sdk/snapshot-id"] = digest(inside(root, "sdk/snapshot-id").read_bytes())
+    key = "sdk.json" if inside(root, "sdk.json").exists() else "sdk/snapshot-id"
+    files[key] = digest(inside(root, key).read_bytes())
     files["brief.json"] = digest((root / "brief.json").read_bytes())
     return digest(json.dumps(files, sort_keys=True).encode())
