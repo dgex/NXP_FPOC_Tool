@@ -42,20 +42,25 @@ def test_packaged_vendor_stands_alone(tmp_path, monkeypatch):
     monkeypatch.delenv("FPOC_NXP_ZIP", raising=False)
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "empty-home")
     shutil.copytree(ROOT / "vendor", "vendor")
-    bundle = installer.locate_source(None)
-    assert bundle == vendor.BUNDLE.resolve()
-    assert installer.source_files(bundle)["scripts/installer.py"]
-    assert nxp.settings()["archive"] == str(bundle)
+    monkeypatch.setattr(vendor, "ROOT", tmp_path / "vendor")
+    assert installer.source_files()["scripts/installer.py"]
+    assert not list(Path("vendor").rglob("*.zip"))
     assert nxp.device_pin("FRDM-MCXN947", "P1_8")["ball"] == "A1"
-    info = nxp.setup(bundle, None)
-    assert info["devices"] == 379 and info["configagent_boards"] == 39
-    assert "archive" not in json.loads(nxp.SETTINGS.read_text())
-    (tmp_path / "vendor/LICENSE.txt").write_text("changed")
-    with pytest.raises(ValueError, match="notice"):
-        installer.locate_source(None)
-    bundle.write_bytes(b"unexpected source")
-    with pytest.raises(ValueError, match="Unrecognized"):
-        nxp.device_pin("FRDM-MCXN947", "P1_8")
+    info = nxp.setup()
+    assert info["devices"] == 375 and info["configagent_boards"] == 39
+    assert info["configagent_templates"] == 33
+    for name, fn in [
+        ("LICENSE.txt", nxp.setup),
+        ("installer/scripts/installer.py", installer.source_files),
+        (
+            "pin-clock-config/data/devices/MCXN947VDFT.json",
+            lambda: nxp.device_pin("FRDM-MCXN947", "P1_8"),
+        ),
+        ("files.json", nxp.setup),
+    ]:
+        (Path("vendor") / name).write_text("changed")
+        with pytest.raises(ValueError, match="NXP"):
+            fn()
 
 
 def test_json_client_configuration(tmp_path, monkeypatch):

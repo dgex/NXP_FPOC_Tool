@@ -80,19 +80,18 @@ def doctor():
         version = sdk_version(sdk)
     except (ValueError, OSError, KeyError) as error:
         version = str(error)
-    vendor = {"archive": False}
-    if nxp.settings().get("archive"):
-        try:
-            data = nxp.setup(None, None)
-            vendor = {
-                "devices": data["devices"],
-                "boards": data["configagent_boards"],
-                "config_tools": data["config_tools"].get("version")
-                or data["config_tools"].get("executable")
-                or "unavailable",
-            }
-        except (ValueError, OSError) as exc:
-            vendor = {"error": str(exc)[:200]}
+    try:
+        data = nxp.setup()
+        vendor = {
+            "devices": data["devices"],
+            "boards": data["configagent_boards"],
+            "missing_default_devices": data["missing_default_devices"],
+            "config_tools": data["config_tools"].get("version")
+            or data["config_tools"].get("executable")
+            or "unavailable",
+        }
+    except (ValueError, OSError) as exc:
+        vendor = {"error": str(exc)[:200]}
     return {"sdk": version, "ARMGCC_DIR": os.getenv("ARMGCC_DIR"), "tools": tools, "nxp": vendor}
 
 

@@ -1,4 +1,4 @@
-"""Uses the vendor ZIP only when the local workspace or environment supplies it."""
+"""Check the selected NXP components against real SDK inputs."""
 
 import json
 from pathlib import Path
@@ -19,14 +19,10 @@ def brief(name="mcx"):
 
 @pytest.fixture
 def installed(tmp_path, monkeypatch):
-    cfg = nxp.settings()
-    if not cfg.get("archive"):
-        pytest.skip("Local Board Migrator ZIP not registered")
     with monkeypatch.context() as m:
         import os
 
         m.setenv("PATH", os.environ["PATH"])
-        m.setenv("FPOC_NXP_ZIP", str(Path(cfg["archive"]).resolve()))
         if "FPOC_SDK" not in os.environ and environment.SETTINGS.exists():
             m.setenv("FPOC_SDK", json.loads(environment.SETTINGS.read_text())["FPOC_SDK"])
         if not os.getenv("FPOC_SDK"):
@@ -35,15 +31,13 @@ def installed(tmp_path, monkeypatch):
         yield tmp_path
 
 
-def test_no_archive_or_unknown_copy(tmp_path, monkeypatch):
+def test_no_external_archive(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv("FPOC_NXP_ZIP", raising=False)
-    with pytest.raises(ValueError, match="requires"):
-        nxp.inspect(tmp_path, brief().targets[0], {}, None)
-    unknown = tmp_path / "unknown.zip"
-    unknown.write_bytes(b"fake")
-    with pytest.raises(ValueError, match="Unrecognized"):
-        nxp.setup(unknown, None)
+    monkeypatch.setenv("FPOC_NXP_ZIP", "nonexistent.zip")
+    nxp.CACHE.mkdir()
+    nxp.SETTINGS.write_text('{"archive":"obsolete.zip"}')
+    assert "archive" not in nxp.settings()
+    assert nxp.setup()["devices"] == 375
 
 
 def test_no_generated_output_on_error(tmp_path, monkeypatch):
@@ -201,3 +195,20 @@ fi
     assert (installed / "generated/main/pin_mux.c").is_file()
     with pytest.raises(ValueError, match="existing candidate"):
         nxp.generate(installed, brief(), "main")
+
+
+def test_all_board_defaults():
+    from fpoc.vendor import DATA, Components
+
+    tables = Components()
+    missing = nxp.setup()["missing_default_devices"]
+    assert missing == dict.fromkeys(["FRDM-MCXW72", "MCX-W72-EVK", "MCXW72-LOC"], "MCXW727CMFTA")
+    for board in missing:
+        with pytest.raises(ValueError, match="MCXW727CMFTA"):
+            nxp.device_pin(board, "P1_0")
+        with pytest.raises(ValueError, match="Pin validation unavailable"):
+            nxp.invoke("check", {"board": board})
+    for name in tables.files:
+        if name.startswith(DATA + "devices/"):
+            rows = json.loads(tables.read(name))
+            assert isinstance(rows, list) and rows, name

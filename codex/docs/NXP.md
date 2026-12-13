@@ -4,7 +4,7 @@ Start from an exact SDK board and core. The SDK supplies the reference applicati
 
 ## Register the local tools
 
-Board Migrator 1.0.0 is included under the [NXP license and AI addendum](../NXP-NOTICE.md). The workbench verifies the bundled source and loads the requested utilities automatically. Install [MCUXpresso Config Tools](https://www.nxp.com/design/design-center/software/development-software/mcuxpresso-software-and-tools-/mcuxpresso-config-tools-pins-clocks-and-peripherals%3AMCUXpresso-Config-Tools) separately for fresh exports. For SDK setup see [the installer guide](INSTALL.md).
+Selected Board Migrator 1.0.0 components are included under the [NXP license and AI addendum](../NXP-NOTICE.md). The workbench verifies the bundled source and loads the requested utilities automatically. Install [MCUXpresso Config Tools](https://www.nxp.com/design/design-center/software/development-software/mcuxpresso-software-and-tools-/mcuxpresso-config-tools-pins-clocks-and-peripherals%3AMCUXpresso-Config-Tools) separately for fresh exports. For SDK setup see [the installer guide](INSTALL.md).
 
 ```sh
 uv run --locked fpoc nxp
@@ -12,7 +12,7 @@ uv run --locked fpoc nxp --tools /path/to/MCUX_CFG_26.12
 uv run --locked fpoc doctor
 ```
 
-The Config Tools path is the directory containing bin/tools or bin/tools.exe. If the NXP locator finds it automatically, omit the second command. Settings stay in ignored .fpoc/nxp.json. FPOC_NXP_ZIP and MCUX_CONFIG_TOOLS_PATH take precedence. MCUX_CONFIG_MCU_DATA_DIR can point to an existing device data folder. Config Tools may download device data on first use.
+The Config Tools path is the directory containing bin/tools or bin/tools.exe. If the NXP locator finds it automatically, omit the second command. Settings stay in ignored .fpoc/nxp.json. MCUX_CONFIG_TOOLS_PATH overrides the saved Config Tools location. MCUX_CONFIG_MCU_DATA_DIR can point to an existing device data folder. Config Tools may download device data on first use.
 
 ### Working offline
 
@@ -20,7 +20,7 @@ The local check, pin, trace and documents commands do not launch Config Tools or
 
 For a disconnected machine, select **Edit > Preferences > Work offline** in Config Tools. In **Data Manager** import the matching release's exported processor and board data ZIP. For the two examples use MCXN947 with FRDM-MCXN947, and MIMXRT1176 with MIMXRT1170-EVKB. See section 9.9 of the installed 26.12 user guide. The Linux adapter looks under `~/.nxp/mcu_data_26.12` for this release. Set `MCUX_CONFIG_MCU_DATA_DIR` if the vendor scripts need a different directory containing processors/. This variable directs the scripts to existing data. Import the same data into Config Tools itself.
 
-Only the reviewed 1.0.0 archive with SHA-256 `9383879da4a6c428b508a5074c808ac7a1d1bc5b2238c2da1d549b4efa96379e` is supported. Scripts execute from an ephemeral directory using isolated Python imports with the user's privileges. Keep the original ZIP in place. No third-party skill installation or global MCP changes are required.
+The workbench pins the SHA-256 digest of vendor/files.json. Each requested file is checked before use. The adapter stages only verified files in a temporary directory and runs the utilities with the current user’s privileges. Run `uv run --locked fpoc nxp` to verify the entire set.
 
 ## Identify the package and route
 
@@ -30,7 +30,7 @@ uv run --locked fpoc check examples/mcx-checked.json
 uv run --locked fpoc check examples/rt1170-checked.json
 ```
 
-The adapter uses NXP's pin-clock-config database, pin_data, pin_check, clock_check and config_tools. For an explicit nxp plan the checker requires the archive and checks the board's default part. Alternate part selections require independent review. MCXN947VDF is the SDK package identifier associated here with orderable MCXN947VDFT. No arbitrary suffix matching is used.
+The adapter uses NXP's pin-clock-config database, pin_data, pin_check, clock_check and config_tools. For an explicit nxp plan the checker validates the board's default part. Alternate part selections require independent review. MCXN947VDF is the SDK package identifier associated here with orderable MCXN947VDFT. No arbitrary suffix matching is used.
 
 For each required pad, declare both seed_pins (C mux call) and nxp.routes (exact database peripheral and signal). Use the same pad spelling. The checks compare the package ball and signal with Config Tools annotations in pin_mux.c. They cannot establish runtime signal direction, preprocessor choices or external wiring. Additional SDK declarations may be conditional. Inspect them before enabling hardware.
 

@@ -1,17 +1,35 @@
-# Set up FPOC with NXP Board Migrator
+# Install FPOC Workbench 0.7.0 and build your first application
 
-Open the extracted **FPOC-Workbench/** folder. The [fpoc-installer skill](../.agents/skills/fpoc-installer/SKILL.md) uses the bundled copy of NXP's `board-migrator-installer` 1.0.0 and adds the FPOC workspace steps. Start with this request in your [approved coding agent](CLIENTS.md).
+Follow steps 1–7 on a development computer. The first example builds an MCXN947 UART echo project. No board, probe, ChipDocs login or Config Tools installation is needed to compile that example. For the RT1170 display use the alternative in step 7.
 
-> Read AGENTS.md and use the fpoc-installer skill. Check this computer for MCX and i.MX RT development. Reuse installed tools. Show me one list of the missing items. After approval, configure the workbench, set up the SDK if needed and check which Board Migrator MCP integrations work.
+## 1. Download and extract the package
 
-## Before starting
+1. Sign in to GitHub with an account that has access to the private repository. Review [the NXP notice](../NXP-NOTICE.md) and its license links before proceeding.
+2. Open [the 0.7.0 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.7.0) and select **FPOC-Workbench-0.7.0.zip** under Assets. The automatic GitHub source archives contain both implementations.
+3. Extract once into a short, writable location such as `C:/NXP/FPOC-Workbench` or `~/FPOC-Workbench`. Keep hidden directories. The selected NXP components are ready in `vendor/`. No Board Migrator download or installation is required.
+4. Open the folder containing **install.py**, **pyproject.toml** and **AGENTS.md** in your approved client. Open a terminal in that location. For a Git checkout, use the `codex/` subfolder.
+
+## 2. Check prerequisites
+
+```sh
+python --version
+uv --version
+```
+
+Use Python 3.11 or newer. If a command is missing, install it from your approved software portal or the links below and reopen the terminal.
 
 - Use [Python 3.11 or newer](https://www.python.org/downloads/) and [uv](https://docs.astral.sh/uv/getting-started/installation/). The preview uses Python's standard library. On Linux or macOS substitute `python3` if needed.
-- Read the [NXP notice](../NXP-NOTICE.md), [agreement](../vendor/LICENSE.txt) and [AI addendum](../vendor/LICENSE_ADDENDUM.txt). The workbench verifies the included archive and reads it directly. Leave vendor/ intact.
+- Read the [NXP notice](../NXP-NOTICE.md), [agreement](../vendor/LICENSE.txt) and [AI addendum](../vendor/LICENSE_ADDENDUM.txt). The workbench checks the included components against vendor/files.json. Leave vendor/ intact.
 - On Windows, use the [MCUXpresso Installer](https://www.nxp.com/design/design-center/software/development-software/mcuxpresso-software-and-tools-/mcuxpresso-installer:MCUXPRESSO-INSTALLER) for tool packages. The extension steps use VS Code's `code` command. Node.js installation uses winget. A company software portal may supply these prerequisites.
 - Keep the workspace writable. Use a short path on Windows. The installer does not accept licenses, sign in, modify global PATH or program hardware. Use your own approval for system dialogs.
 
-## Preview first
+## 3. Choose your agent
+
+For Vero Coder the five skills are in `.verorules/skills/`. GitHub Copilot and Codex use `.agents/skills/`. Other clients can open AGENTS.md. See the [client guide](CLIENTS.md) for global Vero installation and custom instruction exports. Use the following prompt for guided setup, or continue in the terminal.
+
+> Read AGENTS.md and use fpoc-installer. Check my computer for MCX and i.MX RT development, show me the missing tools, then apply the setup I approve. Leave the board untouched.
+
+## 4. Preview the setup
 
 ```sh
 python -B install.py
@@ -21,7 +39,11 @@ Choose a client with `--agent copilot`, `--agent vero`, `--agent codex`, `--agen
 
 For Vero Coder, [the five project skills and optional global installation](CLIENTS.md#vero-coder) are independent of the SDK setup.
 
-## Choose the setup that fits your machine
+Look for the detected SDK and compiler. A missing SDK is expected on a new machine. The Python packages will be installed by the workspace sync. Missing VS Code extensions affect the corresponding integrations.
+
+## 5. Install or reuse the build tools
+
+Choose **one** of the paths below. Preview first and add `--apply` only after reviewing the proposed changes. First-time downloads need network access or prepared caches. The SDK subset occupied about 2 GiB in the Linux test. Allow additional space for downloads and builds.
 
 **Existing SDK, all platforms.** Supply your trusted west workspace. The first line previews the second. Add `--west-bin`, `--armgcc` or `--tools` for nonstandard locations. Use the Config Tools root containing bin/tools or bin/tools.exe.
 
@@ -69,15 +91,44 @@ python3 -B install.py --fetch-sdk --armgcc /opt/arm-gnu --apply
 - With `--configure-jlink`, FPOC checks the installed extension version and Node.js path, finds standalone.js, and appends a missing J-Link entry to `.codex/config.toml` for `--agent codex` or `.mcp.json` for compatible JSON clients. A detected Windows SEGGER location is passed to the server. Existing entries are preserved, conflicting entries stop setup, and changed settings have a backup under `.fpoc/`. Keep machine-specific changes out of Git. Reopen the client to load changes. See [client setup](SETUP.md#board-migrator-mcp-integrations) for nonstandard extension paths.
 - NXP Config Tools may still need [processor and board data](NXP.md#working-offline) for the exact version. The setup does not download private documents or contact a probe.
 
-## Verify
+## 6. Verify the installation
 
 ```sh
 uv run --locked fpoc doctor
 uv run --locked pytest -q tests/test_cli.py
+uv run --locked fpoc nxp
+uv run --locked fpoc pin FRDM-MCXN947 P1_8
 uv run --locked fpoc check examples/mcx-checked.json
 uv run --locked fpoc check examples/rt1170-checked.json
 ```
 
+Expect two passing smoke tests. The component check should report 463 verified files, 375 populated device tables, 39 profiles and 33 templates. P1_8 should map to ball A1. The three MCXW72 profiles lack a matching default device table in the upstream data. They do not affect these two examples. Both example checks should end with `"blocked": false`. Confirm the physical revision and wiring before connecting any hardware.
+
 A preview exits with 0 after producing its inventory. For an applied plan, 0 means the local tool checks completed, 2 indicates a reload or incomplete build setup, and 1 signals a failed step. Check MCP availability and perform the [first firmware build](../README.md#build-your-first-firmware) separately. Configured endpoints and successful compilation cannot establish live hardware behavior.
 
 For the source workflow run `python -B install.py --guide skill`. Use `--guide rules` or a single section such as `--guide 2.2` to keep the agent context focused. The original NXP files and notices are included in vendor/.
+
+
+## 7. Build and locate the firmware
+
+For **FRDM-MCXN947 core 0** run the following.
+
+```sh
+uv run --locked fpoc init examples/mcx-checked.json
+uv run --locked fpoc build mcx-checked
+uv run --locked fpoc status mcx-checked
+```
+
+Look for `"build": "current"`. Open `output/mcx-checked/firmware/main/main.c` to edit the application. The compiled image is `output/mcx-checked/build/main.elf`.
+
+For **MIMXRT1170-EVKB M7 with RK055MHD091**, use the following instead.
+
+```sh
+uv run --locked fpoc init examples/rt1170-checked.json
+uv run --locked fpoc build rt1170-checked
+uv run --locked fpoc status rt1170-checked
+```
+
+The image is `output/rt1170-checked/build/display.elf`. See [display bring-up](RT1170.md) before any authorized hardware operation.
+
+Run init only once per project. On subsequent runs use status, edit the existing project and build again. If a build fails, inspect the first error in `output/NAME/build/ROLE.log`. For missing dependencies, rerun the preview. For a checksum error, restore the vendor directory from the same release. See [troubleshooting](../README.md#troubleshooting) for more help.

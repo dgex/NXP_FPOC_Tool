@@ -1,7 +1,6 @@
 """Board Migrator probes and FPOC workspace setup. Standard library only at startup."""
 
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -10,22 +9,15 @@ import subprocess
 import sys
 import tempfile
 import tomllib
-import zipfile
 from pathlib import Path
 
 from . import agents, environment
-from .vendor import BUNDLE, ROOT, SOURCE, verified, verify_bundle
+from .vendor import Components
 
 WIN = os.name == "nt"
 BIN = "Scripts" if WIN else "bin"
 PY = "python.exe" if WIN else "python"
 WEST = "west.exe" if WIN else "west"
-SKILL = "board-migrator-installer/"
-DIGESTS = {
-    "SKILL.md": "f87f6dd949ceee1706176e12860c0f43bb765362dbcbe2bb1bf223775a724737",
-    "scripts/installer.py": "e37df3d09c92bc573651a06ce9618aad7b72626b28ae2175760412e6550bef79",
-    "references/install_guide.md": "6a6be12d617006f761ba682516033b51b4a3f5b53a2dc14fdf06b23dc31d836d",
-}
 CHIPDOCS = "https://mcp.gw.ext.nxp.com/mcp"
 MANIFEST = "0a103dfa35e7d6ae1eabf516488259fb9b423075"
 PROJECTS = (
@@ -49,35 +41,12 @@ def read_json(path):
     return json.loads(path.read_text("utf8")) if path.is_file() else {}
 
 
-def source_files(source):
-    if source.is_dir():
-        folder = source / "skills" / SKILL
-        files = {name: (folder / name).read_bytes() for name in DIGESTS}
-    else:
-        with verified(source) as z:
-            files = {name: z.read(ROOT + SKILL + name) for name in DIGESTS}
-    for name, data in files.items():
-        if hashlib.sha256(data).hexdigest() != DIGESTS[name]:
-            raise ValueError(f"Unrecognized Board Migrator installer file: {name}")
-    return files
-
-
-def locate_source(path):
-    if path:
-        return path.expanduser().resolve()
-    if os.getenv("FPOC_NXP_ZIP"):
-        return Path(os.environ["FPOC_NXP_ZIP"]).expanduser().resolve()
-    if BUNDLE.is_file():
-        verify_bundle(Path.cwd())
-        return BUNDLE.resolve()
-    saved = read_json(Path(".fpoc/nxp.json")).get("archive")
-    if saved and Path(saved).is_file():
-        return Path(saved).resolve()
-    downloads = Path.home() / "Downloads"
-    for item in (downloads / SOURCE, downloads / "board-migrator-1.0.0"):
-        if item.exists():
-            return item
-    raise ValueError("Missing bundled Board Migrator source. Extract the complete workbench ZIP")
+def source_files():
+    components = Components()
+    return {
+        name: components.read("installer/" + name)
+        for name in ("SKILL.md", "scripts/installer.py", "references/install_guide.md")
+    }
 
 
 def run(args, **kwargs):
@@ -417,7 +386,7 @@ def print_plan(report, sdk, west, arm, windows, options):
     else:
         print("  NXP system installation is Windows only. See docs/INSTALL.md for downloads.")
     print(
-        "  Workspace actions: sync locked dependencies, register bundled NXP data, index selected SDK."
+        "  Workspace actions: sync locked dependencies, verify included NXP components, index selected SDK."
     )
     if options.configure_jlink:
         target = ".codex/config.toml" if options.agent == "codex" else ".mcp.json"
@@ -446,7 +415,6 @@ def main(argv=None):
     parser.add_argument(
         "--instructions-file", type=Path, help="Optional portable Markdown instructions file"
     )
-    parser.add_argument("--source", type=Path, help="Board Migrator 1.0.0 ZIP or extracted root")
     parser.add_argument(
         "--guide", help="Read verified NXP guidance: skill, rules, 1, 2.1 through 2.8, 3 or 4"
     )
@@ -477,7 +445,6 @@ def main(argv=None):
     if args.agent_only and any(
         (
             args.guide,
-            args.source,
             args.windows_tools,
             args.fetch_sdk,
             args.sdk,
@@ -489,14 +456,13 @@ def main(argv=None):
     ):
         parser.error("--agent-only supports only agent selection, exports and --apply")
     print(
-        "Includes NXP Board Migrator 1.0.0 under the NXP license and AI addendum. See NXP-NOTICE.md.",
+        "Includes selected NXP Board Migrator 1.0.0 sources under the NXP license and AI addendum. See NXP-NOTICE.md.",
         file=sys.stderr,
     )
     if args.agent_only:
         agents.prepare(args.agent, args.skills_dir, args.instructions_file, apply=args.apply)
         return 0
-    source = locate_source(args.source)
-    files = source_files(source)
+    files = source_files()
     if args.guide:
         if args.guide == "skill":
             print(files["SKILL.md"].decode())
@@ -564,7 +530,7 @@ def main(argv=None):
         return 0
     if args.agent == "vero" or args.skills_dir or args.instructions_file:
         agents.prepare(args.agent, args.skills_dir, args.instructions_file, apply=True)
-    print("  Source:", source, flush=True)
+    print("  Verified NXP files:", Components().verify_all(), flush=True)
     for action in actions:
         print("Installing", action, flush=True)
         if install_windows(action):
@@ -587,23 +553,7 @@ def main(argv=None):
             *([] if Path(".venv").exists() else ["--python", sys.executable]),
         ]
     )
-    if source.is_file():
-        run(
-            [
-                "uv",
-                "run",
-                "--locked",
-                "fpoc",
-                "nxp",
-                "--archive",
-                source,
-                *(["--tools", tools] if tools else []),
-            ]
-        )
-    else:
-        print(
-            "Installer checks used the folder. Supply the original ZIP for device data and pin checks."
-        )
+    run(["uv", "run", "--locked", "fpoc", "nxp", *(["--tools", tools] if tools else [])])
     if args.fetch_sdk and not sdk:
         sdk = fetch_sdk()
     if sdk:
@@ -633,7 +583,7 @@ def main(argv=None):
 def entrypoint():
     try:
         raise SystemExit(main())
-    except (OSError, KeyError, ValueError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
+    except (OSError, KeyError, ValueError, subprocess.SubprocessError) as exc:
         print(f"Setup stopped: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
 

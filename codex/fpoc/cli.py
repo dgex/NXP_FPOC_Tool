@@ -87,11 +87,10 @@ FILE = click.Path(exists=True, dir_okay=False, path_type=Path)
 
 
 @cli.command("nxp")
-@click.option("--archive", type=FILE)
 @click.option("--tools", type=DIRECTORY)
-def vendor(archive, tools):
-    """Register a licensed Board Migrator ZIP and optional Config Tools directory."""
-    emit(nxp.setup(archive, tools))
+def vendor(tools):
+    """Verify the included NXP components and optionally register Config Tools."""
+    emit(nxp.setup(tools))
 
 
 @cli.command()

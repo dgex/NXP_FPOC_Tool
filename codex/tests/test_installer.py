@@ -14,35 +14,10 @@ from fpoc import installer as setup
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_installer_source_validation(tmp_path):
-    for file in setup.DIGESTS:
-        path = tmp_path / "skills" / setup.SKILL / file
-        path.parent.mkdir(exist_ok=True, parents=True)
-        path.write_text("changed")
-    with pytest.raises(ValueError, match="Unrecognized"):
-        setup.source_files(tmp_path)
-    archive = tmp_path / "tampered.zip"
-    archive.write_bytes(b"wrong version")
-    with pytest.raises(ValueError, match="Unrecognized"):
-        setup.source_files(archive)
-
-
-def test_original_installer_if_available(tmp_path):
-    try:
-        path = setup.locate_source(None)
-    except ValueError:
-        pytest.skip("Supply a local Board Migrator release")
-    if not path.exists():
-        pytest.skip("No archive")
-    data = setup.source_files(path)
-    report = setup.probe(data)
+def test_original_installer():
+    report = setup.probe(setup.source_files())
     assert "mcuxpresso_listToolchains" in report["agent"]
     assert "mcp__jlink__check_setup" in report["agent"]
-    for item, body in data.items():
-        out = tmp_path / "skills" / setup.SKILL / item
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_bytes(body)
-    assert setup.source_files(tmp_path) == data
 
 
 def test_no_changes_during_preview(tmp_path, monkeypatch):
@@ -53,12 +28,11 @@ def test_no_changes_during_preview(tmp_path, monkeypatch):
         if key.startswith(("FPOC_", "MCUX_CONFIG_")) or key == "ARMGCC_DIR":
             monkeypatch.delenv(key)
     monkeypatch.setattr(os, "environ", os.environ.copy())
-    monkeypatch.setattr(setup, "source_files", lambda p: {})
     monkeypatch.setattr(setup.agents, "prepare", lambda *a: 0)
     monkeypatch.setattr(setup, "probe", lambda _: {"missing": [], "build": [], "agent": []})
     monkeypatch.setattr(setup, "run", lambda *a, **kw: pytest.fail("ran a mutating command"))
     before = list(tmp_path.rglob("*"))
-    assert setup.main(["--source", ".", "--configure-jlink"]) == 0
+    assert setup.main(["--configure-jlink"]) == 0
     assert list(tmp_path.rglob("*")) == before
 
 

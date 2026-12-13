@@ -2,7 +2,7 @@
 
 For MCX or i.MX RT firmware requests, work from the folder containing this file, `install.py` and `pyproject.toml`. Run the same commands in any terminal-capable agent. The local CLI does not require an AI service.
 
-- For setup or missing dependencies, read `.agents/skills/fpoc-installer/SKILL.md`. Preview with `python -B install.py`. Board Migrator is bundled under `vendor/`. Read `NXP-NOTICE.md` and respect the user's installation and license decisions.
+- For setup or missing dependencies, read `.agents/skills/fpoc-installer/SKILL.md`. Preview with `python -B install.py`. Selected NXP components are bundled under `vendor/`. Read `NXP-NOTICE.md` and respect the user's installation and license decisions.
 - To start or resume firmware, read `.agents/skills/nxp-fpoc/SKILL.md`. Ask for missing board, core, panel or wiring facts that affect the design. Use `uv run --locked fpoc doctor` once.
 - For board and clock decisions use `.agents/skills/fpoc-fit/SKILL.md`. Check the exact variant, package and board revision. Resolve blocked checks before building. Physical wiring and clock measurements require independent confirmation.
 - For implementation read `.agents/skills/fpoc-firmware/SKILL.md`. Keep project work in `output/NAME/`. For failures use `.agents/skills/fpoc-debug/SKILL.md`. Keep full logs on disk.

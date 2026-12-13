@@ -11,6 +11,12 @@ Local Linux x86-64, SDK manifest v26.09.00, Arm GNU 16.2.0, west 1.5.0, CMake 4.
 
 Build results are separate from hardware evidence. Check each project's live status. The CRC32 exercise compiled generated firmware and compared host output for ASCII 123456789 against 0xCBF43926. It exposed precision loss in the report that is covered by a regression test.
 
+## Component selection in 0.7.0
+
+The workbench verifies 463 retained NXP files against a pinned manifest. The inventory covers 375 nonempty device tables, 39 board profiles, 33 Config Tools templates, eight pin and clock scripts, two document parsers, three installer files and three notice or inventory files. Four empty device tables for MCXN546VNL, MCXN547VNL, MCXN946VNL and MCXN947VNL were omitted. Three MCXW72 profiles depend on an unavailable MCXW727CMFTA device table. These lookups fail explicitly.
+
+The remaining sections record earlier validation runs and their original inputs.
+
 ## Local NXP checks on 13 December 2026
 
 The registered Board Migrator 1.0.0 ZIP supplied 379 device files and 39 board profiles. Both checked example projects compiled and linked. The FRDM-MCXN947 example checked P1_8 and P1_9, the 150 MHz boot configuration and the 12 MHz Flexcomm 4 console source. The MIMXRT1170-EVKB example checked LPUART1, three panel GPIOs and the 996 MHz M7 root. These frequencies come from static SDK evidence. The RT1170 binary matched the earlier hardware-tested image byte for byte. No board was reprogrammed during these checks.

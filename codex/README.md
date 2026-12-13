@@ -1,8 +1,10 @@
 # FPOC Workbench for MCX and i.MX RT
 
-[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.6.1/FPOC-Workbench-0.6.1.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.6.1) · [Agent setup](docs/CLIENTS.md) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring)
+[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.7.0/FPOC-Workbench-0.7.0.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.7.0) · [Agent setup](docs/CLIENTS.md) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring)
 
-**One ZIP includes the FPOC CLI, five skills and NXP Board Migrator 1.0.0.** Extract it once. The workbench reads the included Board Migrator source directly. No second Board Migrator download or extraction is needed.
+**One ZIP contains the firmware CLI, five skills and the NXP components used by FPOC.** The installer, pin and clock checks, device tables and board document parsers work directly from `vendor/`. The package has no nested ZIP or migration workflow.
+
+**New users** can follow the [step-by-step installation guide](docs/INSTALL.md) from download to first ELF.
 
 > **NXP license notice.** The included NXP software is provided under the [NXP Online Code Hosting Software License Agreement](vendor/LICENSE.txt) and [AI Addendum](vendor/LICENSE_ADDENDUM.txt). By receiving or using the software you enter into that agreement with NXP. Read [the notice](NXP-NOTICE.md) and both documents before proceeding. Use only for authorized systems.
 
@@ -127,23 +129,37 @@ Keep the exact board variant, core, SDK release, attached hardware and intended 
 
 ```mermaid
 flowchart TD
-    FAE["FAE request"] --> CX["Coding agent + five shared skills"]
-    CX --> SETUP["fpoc-installer + NXP installer checks"]
-    CX -. "reference lookup" .-> CD["chipdocs"]
-    CX -. "SDK and image discovery" .-> MX["mcuxpresso-tools"]
-    CX -. "authorized debug" .-> JL["jlink"]
-    FAE --> CLI
-    CX --> CLI["uv run --locked fpoc"]
-    CLI --> CORE["Python modules"]
-    CORE --> IDX["Local SDK index and board sources"]
-    CORE --> ZIP["Verified Board Migrator ZIP and indexed board documents"]
-    CORE --> APP["output/NAME/firmware/ROLE"]
-    CLI --> CT["Optional Config Tools export"]
-    CT --> CAND["generated/ROLE · manual review"]
-    APP --> WEST["west + CMake + Arm GNU"]
-    WEST --> ELF["ELF, build log and identity record"]
-    ELF -. "authorized programming" .-> HW["Physical board and probe"]
+    User["FAE"] --> Agent["Coding agent and five skills"]
+    User --> CLI["FPOC CLI"]
+    Agent --> CLI
+    Agent -. optional .-> MCP["ChipDocs • MCUXpresso tools • J-Link"]
+    subgraph Workspace["FPOC Workbench"]
+        CLI --> Setup["install.py and workspace paths"]
+        CLI --> Check["Board, pin and clock checks"]
+        CLI --> Project["Project brief and firmware"]
+        Check -->|validated seed| Project
+        subgraph Vendor["Selected NXP files verified against vendor/files.json"]
+            Installer["installer • probes and guide"]
+            Pins["pin-clock-config • validators and generation"]
+            Tables["375 device tables • 39 board profiles • 33 templates"]
+            Inputs["board-inputs • PDF, netlist and BOM parsers"]
+            Pins --> Tables
+        end
+        Setup --> Installer
+        Check --> Pins
+        Check --> Inputs
+    end
+    Setup --> SDK["MCUXpresso SDK and west"]
+    SDK --> Check
+    Documents["Approved board documents"] --> Inputs
+    Pins -. optional .-> CT["Config Tools and processor data"]
+    CT --> Review["Candidate files for manual review"]
+    Project --> Build["west, CMake, Ninja and Arm GNU"]
+    Build --> ELF["ELF, log and build record"]
+    ELF -. authorized programming .-> Board["Physical board"]
 ```
+
+[View the retained file inventory](vendor/files.json). The installer checks dependencies, the board checker compares the requested routes with SDK and NXP data, and the build records the actual SDK sources selected. Config Tools candidates stay separate until reviewed.
 
 The agent selects and adapts firmware. The Python commands perform repeatable checks and builds. Every project has a JSON brief on disk, so another engineer can inspect the assumptions or continue from a known build.
 
@@ -233,7 +249,10 @@ Automatic import supports selected single-C-file BSD-3-Clause driver examples wi
 FPOC-Workbench/
 ├── AGENTS.md              Shared instructions
 ├── install.py             Portable setup and agent export
-├── vendor/                Original NXP source, terms and inventory
+├── vendor/                Verified components, licenses and file manifest
+│   ├── installer/         NXP probes and installation guidance
+│   ├── pin-clock-config/  Generator, validators, device data and templates
+│   └── board-inputs/      Schematic, BOM and netlist parsers
 ├── .agents/skills/        Five shared skills and their descriptors
 ├── .verorules/skills/     Vero Coder project skills
 ├── .codex/config.toml     Optional ChipDocs endpoint for Codex
@@ -256,7 +275,7 @@ The last three top-level directories are local and ignored by Git. Back up proje
 
 ## Check pins, clocks and wiring
 
-The standard check compares SDK version, board support, package and asserted literal mux settings. For deeper validation, the package discovers Board Migrator in vendor/ automatically.
+The standard check compares SDK version, board support, package and asserted literal mux settings. For deeper validation, the workbench loads the selected files from vendor/ automatically.
 
 ```sh
 uv run --locked fpoc nxp
@@ -265,7 +284,7 @@ uv run --locked fpoc check examples/mcx-checked.json
 uv run --locked fpoc check examples/rt1170-checked.json
 ```
 
-The adapter verifies the reviewed archive's SHA-256 and runs the original NXP utilities from a temporary directory with your local user privileges. Version 1.0.0 contains 379 device files and 39 board profiles. An explicit `nxp` plan requires the archive. Other SDK projects can use the standard checks without it.
+The adapter verifies files before use. It includes 375 populated MCX and i.MX RT device tables, 39 board profiles and 33 Config Tools templates. Of those profiles, 36 have a matching default device table. The three MCXW72 profiles reference MCXW727CMFTA, which is missing upstream. The checker flags the gap and cannot confirm those routes. Four empty VNL tables were omitted.
 
 | Evidence | What to verify | What still needs review |
 | --- | --- | --- |
@@ -333,12 +352,12 @@ The image is `output/rt1170-display/build/display.elf`. Follow the [hardware gui
 | Project already exists | Resume with status and edit output/NAME. Use a new name for a separate experiment. |
 | Build failed | Open output/NAME/build/ROLE.log at the first compiler or linker error. Verify the SDK example independently. |
 | Build is stale | Review changes to the brief, application, SDK port or ELF, then rebuild. |
-| NXP data missing | Check the archive version and path. For live generation, verify the matching Config Tools data cache. |
+| NXP data missing | Run fpoc nxp. Restore vendor/ from a clean release if verification fails. For live generation, verify the matching Config Tools data cache. |
 | Schematic excerpt missing | Install pdftotext for cite, check physical page numbers and inspect scanned drawings visually. |
 
 ## Maintenance and data handling
 
-Use an approved agent and only approved document roots. A client may forward local tool results to its model. Keep credentials, customer code, board files, probe identities and backups outside the distributed package. Board Migrator and its device database are included under the NXP terms. SDKs, compilers, Config Tools processor models, and customer schematics are provided separately.
+Use an approved agent and only approved document roots. A client may forward local tool results to its model. Keep credentials, customer code, board files, probe identities and backups outside the distributed package. Selected NXP scripts and data are included under the NXP terms. SDKs, compilers, Config Tools processor models, and customer schematics are provided separately.
 
 To upgrade, extract into a fresh directory, register local paths and check a copy of the active project before retiring the previous workspace. To test changes and rebuild the **workbench ZIP** from the reviewed file list, run the following from this directory.
 

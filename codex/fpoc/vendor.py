@@ -1,30 +1,37 @@
-"""Validate a locally supplied Board Migrator release before loading its files."""
+"""Integrity checks for the selected, unmodified NXP sources and data."""
 
 import hashlib
-import io
-import zipfile
+import json
 from pathlib import Path
 
-ARCHIVE_SHA = "9383879da4a6c428b508a5074c808ac7a1d1bc5b2238c2da1d549b4efa96379e"
-ROOT = "board-migrator-1.0.0/skills/"
-SOURCE = "Board-Migrator-1.0.0.zip"
-BUNDLE = Path("vendor") / SOURCE
-NOTICES = ("LICENSE.txt", "LICENSE_ADDENDUM.txt", "SBOM-board-migrator.spdx.json")
+ROOT = Path(__file__).resolve().parents[1] / "vendor"
+INDEX_SHA = "7a381b1441b701b2d05716f5e3ba51fd6ba65593b42c8feaea5c658cf8209cac"
+PINS = "pin-clock-config/"
+DATA = PINS + "data/"
 
 
-def verify_bundle(root):
-    """Ensure the source archive and the separately visible NXP notices match."""
-    folder = root / BUNDLE.parent
-    with verified(folder / SOURCE) as z:
-        for item in NOTICES:
-            if (folder / item).read_bytes() != z.read("board-migrator-1.0.0/" + item):
-                raise ValueError(f"Bundled NXP notice differs from the original: {item}")
+class Components:
+    def __init__(self, root=None):
+        self.root = ROOT if root is None else root
+        raw = (self.root / "files.json").read_bytes()
+        if hashlib.sha256(raw).hexdigest() != INDEX_SHA:
+            raise ValueError("Unexpected NXP file index. Restore the release")
+        self.files = json.loads(raw)
 
+    def read(self, name):
+        expected = self.files[name]
+        raw = (self.root / name).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != expected:
+            raise ValueError(f"NXP component changed: {name}")
+        return raw
 
-def verified(path):
-    blob = Path(path).read_bytes()
-    if hashlib.sha256(blob).hexdigest() != ARCHIVE_SHA:
-        raise ValueError(
-            "Unrecognized Board Migrator archive. Expected the reviewed NXP 1.0.0 release"
-        )
-    return zipfile.ZipFile(io.BytesIO(blob))
+    def verify_all(self):
+        for name in self.files:
+            self.read(name)
+        return len(self.files)
+
+    def stage(self, names, folder):
+        for name in names:
+            target = folder / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(self.read(name))

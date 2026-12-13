@@ -20,9 +20,10 @@ def package(root=ROOT):
         raise ValueError("Package from a clean checkout without personal MCP settings")
     sys.path.insert(0, str(ROOT))
     from fpoc.agents import vero_sources
-    from fpoc.vendor import BUNDLE, NOTICES, verify_bundle
+    from fpoc.vendor import Components
 
-    verify_bundle(root)
+    components = Components(root / "vendor")
+    components.verify_all()
     meta = tomllib.loads((root / "pyproject.toml").read_text("utf8"))
     version = meta["project"]["version"]
     names = (root / "tools/package-files.txt").read_text("utf8").splitlines()
@@ -34,10 +35,15 @@ def package(root=ROOT):
         "AGENTS.md",
         "install.py",
         "NXP-NOTICE.md",
-        BUNDLE.as_posix(),
-        *(f"vendor/{item}" for item in NOTICES),
+        "vendor/files.json",
+        *(f"vendor/{item}" for item in components.files),
         *(path.relative_to(root).as_posix() for path in mirrors),
     }
+    if any(
+        name.lower().endswith(".zip") or (name.startswith("vendor/") and name not in required)
+        for name in names
+    ):
+        raise ValueError("Unexpected archive or unverified vendor file")
     if missing := required.difference(names):
         raise ValueError(f"Incomplete distribution: {sorted(missing)}")
     if len(names) != len(set(names)):

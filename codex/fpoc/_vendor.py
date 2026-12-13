@@ -36,7 +36,7 @@ def messages(items):
 
 
 def cached_models(version, soc, board):
-    """Look for NXP's installed processor model, independently of the ZIP database."""
+    """Look for NXP's installed processor model, independently of the component database."""
     import mcu_data
 
     root = mcu_data.data_root(version)
@@ -267,8 +267,8 @@ def review(req, scripts, generate):
 
 def main():
     root = Path(sys.argv[1])
-    scripts = root / "pin-clock-config/scripts"
-    sys.path[:0] = [str(scripts), str(root / "board-migrator/scripts")]
+    scripts = root / "pin-clock-config"
+    sys.path[:0] = [str(scripts), str(root / "board-inputs")]
     import config_tools
 
     action = sys.argv[2]

@@ -2,13 +2,13 @@
 
 Develop MCX and i.MX RT proof-of-concept firmware from a matching MCUXpresso SDK example. The portable FPOC Workbench uses one shared CLI and five skills across coding agents.
 
-> **NXP software notice.** This repository and the workbench release include NXP Board Migrator 1.0.0 in source form. Before downloading, read the [NXP license](codex/vendor/LICENSE.txt), [AI addendum](codex/vendor/LICENSE_ADDENDUM.txt) and [notice](codex/NXP-NOTICE.md). By receiving or using the NXP software you enter into that agreement with NXP. Proceed only for authorized systems and if you accept the terms.
+> **NXP software notice.** This repository and the workbench release include selected NXP Board Migrator 1.0.0 components in source form. Before downloading, read the [NXP license](codex/vendor/LICENSE.txt), [AI addendum](codex/vendor/LICENSE_ADDENDUM.txt) and [notice](codex/NXP-NOTICE.md). By receiving or using the NXP software you enter into that agreement with NXP. Proceed only for authorized systems and if you accept the terms.
 
 ## Get the portable workbench
 
-[Download FPOC-Workbench-0.6.1.zip](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.6.1/FPOC-Workbench-0.6.1.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.6.1) · [Agent setup](codex/docs/CLIENTS.md) · [Architecture and tutorial](codex/README.md)
+[Download FPOC-Workbench-0.7.0.zip](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.7.0/FPOC-Workbench-0.7.0.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.7.0) · [Agent setup](codex/docs/CLIENTS.md) · [Architecture and tutorial](codex/README.md)
 
-1. Extract the ZIP and open **FPOC-Workbench/** in the approved client. The complete Board Migrator source, software inventory and notices are included. Keep the nested archive intact.
+1. Extract the ZIP and open **FPOC-Workbench/** in the approved client. Selected NXP tools and data are included as individual files. Start with the [step-by-step installation guide](codex/docs/INSTALL.md).
 2. With Python 3.11+ and uv installed, preview setup with `python -B install.py`. See the [installer guide](codex/docs/INSTALL.md) to reuse an SDK or download the MCX and RT SDK subset.
 3. Ask your agent to read AGENTS.md and use fpoc-installer. For the first firmware example follow the [UART tutorial](codex/README.md#build-your-first-firmware).
 

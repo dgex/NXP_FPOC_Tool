@@ -1,6 +1,6 @@
 # Choose an AI agent
 
-Extract **FPOC-Workbench-0.6.1.zip** and open the folder containing `install.py`. The package includes five skills, portable instructions, the local CLI and the complete Board Migrator source archive. Read the [NXP notice](../NXP-NOTICE.md) before use. Choose an approved client with workspace access. The command line can also run independently.
+Extract **FPOC-Workbench-0.7.0.zip** and open the folder containing `install.py`. The package includes five skills, portable instructions, the local CLI and selected NXP components. Read the [NXP notice](../NXP-NOTICE.md) before use. Choose an approved client with workspace access. The command line can also run independently.
 
 ## Start with one prompt
 

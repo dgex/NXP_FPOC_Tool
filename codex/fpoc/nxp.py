@@ -1,4 +1,4 @@
-"""Local adapter for the bundled Board Migrator source release."""
+"""Local adapter for selected NXP components."""
 
 import hashlib
 import json
@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 from .catalog import inside
-from .vendor import BUNDLE, ROOT, verified
+from .vendor import DATA, PINS, Components
 
 CACHE = Path(".fpoc")
 SETTINGS = CACHE / "nxp.json"
@@ -19,65 +19,59 @@ FILES = ("pin_mux.c", "pin_mux.h", "clock_config.c", "clock_config.h")
 
 def settings():
     cfg = json.loads(SETTINGS.read_text("utf8")) if SETTINGS.is_file() else {}
-    if BUNDLE.is_file() and not (cfg.get("archive") and Path(cfg["archive"]).is_file()):
-        cfg["archive"] = str(BUNDLE.resolve())
-    for key, env in (("archive", "FPOC_NXP_ZIP"), ("tools", "MCUX_CONFIG_TOOLS_PATH")):
-        if os.getenv(env):
-            cfg[key] = os.environ[env]
-    return cfg
+    tools = os.getenv("MCUX_CONFIG_TOOLS_PATH") or cfg.get("tools")
+    return {"tools": tools} if tools else {}
 
 
-def setup(archive, tools):
-    cfg = settings()
-    if archive:
-        cfg["archive"] = str(archive.resolve())
+def setup(tools=None):
+    components = Components()
+    count = components.verify_all()
     if tools:
-        cfg["tools"] = str(tools.resolve())
-    if not cfg.get("archive"):
-        raise ValueError("Missing bundled Board Migrator source. Extract the complete FPOC ZIP")
-    with verified(cfg["archive"]) as z:
-        counts = {
-            kind: sum(f"/data/{kind}/" in n and n.endswith(".json") for n in z.namelist())
-            for kind in ("devices", "configagent_boards")
-        }
-    CACHE.mkdir(exist_ok=True)
-    if archive or tools:
-        saved = cfg.copy()
-        if Path(cfg["archive"]).resolve() == BUNDLE.resolve():
-            saved.pop("archive")
-        SETTINGS.write_text(json.dumps(saved, indent=2), "utf8")
-    return {**counts, **invoke("doctor", {})}
+        CACHE.mkdir(exist_ok=True)
+        SETTINGS.write_text(json.dumps({"tools": str(tools.resolve())}, indent=2), "utf8")
+    counts = {
+        kind: sum(n.startswith(DATA + kind + "/") for n in components.files)
+        for kind in ("devices", "configagent_boards", "configagent_templates")
+    }
+    missing = {}
+    for name in components.files:
+        if name.startswith(DATA + "configagent_boards/"):
+            part = json.loads(components.read(name))["default_soc"]
+            if DATA + "devices/" + part + ".json" not in components.files:
+                missing[Path(name).stem] = part
+    return {
+        "verified_files": count,
+        **counts,
+        "missing_default_devices": missing,
+        **invoke("doctor", {}),
+    }
 
 
 def invoke(action, payload):
     cfg = settings()
-    if "archive" not in cfg:
-        raise ValueError("Missing bundled Board Migrator source. Extract the complete FPOC ZIP")
-    with verified(cfg["archive"]) as z, tempfile.TemporaryDirectory() as tmp:
-        scripts = ROOT + "pin-clock-config/scripts/"
-        tables = ROOT + "board-migrator/scripts/inputs_"
-        selected = {scripts + "config_tools.py"}
-        if action == "documents":
-            selected.update(n for n in z.namelist() if n.startswith(tables) and n.endswith(".py"))
-        elif action == "generate":
-            selected.update(
-                n for n in z.namelist() if n.startswith(scripts) and not n.endswith("/")
-            )
-        elif action == "check":
-            selected.update(
-                scripts + script
-                for script in ("pin_data.py", "pin_check.py", "clock_check.py", "mcu_data.py")
-            )
-            board_file = scripts + "data/configagent_boards/" + payload["board"] + ".json"
-            if board_file in z.namelist():
-                selected.add(board_file)
-                part = json.loads(z.read(board_file))["default_soc"]
-                device = scripts + "data/devices/" + part + ".json"
-                if device in z.namelist():
-                    selected.add(device)
-        for name in selected:
-            z.extract(name, tmp)
-        root = Path(tmp) / ROOT
+    components = Components()
+    selected = {PINS + "config_tools.py"}
+    if action == "documents":
+        selected.update(n for n in components.files if n.startswith("board-inputs/"))
+    elif action == "generate":
+        selected.update(n for n in components.files if n.startswith(PINS))
+    elif action == "check":
+        selected.update(
+            PINS + script
+            for script in ("pin_data.py", "pin_check.py", "clock_check.py", "mcu_data.py")
+        )
+        board_file = DATA + "configagent_boards/" + payload["board"] + ".json"
+        if board_file in components.files:
+            selected.add(board_file)
+            part = json.loads(components.read(board_file))["default_soc"]
+            if DATA + "devices/" + part + ".json" not in components.files:
+                raise ValueError(
+                    f"No NXP default device table for {part}. Pin validation unavailable"
+                )
+            selected.add(DATA + "devices/" + part + ".json")
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "nxp"
+        components.stage(selected, root)
         result = subprocess.run(
             [
                 sys.executable,
@@ -91,6 +85,7 @@ def invoke(action, payload):
             text=True,
             encoding="utf8",
             cwd=tmp,
+            env={k: v for k, v in os.environ.items() if k != "MCUX_CONFIG_DATA"},
             capture_output=True,
             check=False,
             timeout=360 if action == "generate" else 90,
@@ -106,18 +101,16 @@ def device_pin(board_name, pad):
     """Return one package ball and its multiplexed functions, never the full database."""
     if not re.fullmatch(r"[A-Za-z0-9_-]+", board_name) or not re.fullmatch(r"[A-Za-z0-9_]+", pad):
         raise ValueError("Use the board name and a single pad name")
-    cfg = settings()
-    if not cfg.get("archive"):
-        raise ValueError("Missing bundled Board Migrator source. Extract the complete FPOC ZIP")
-    with verified(cfg["archive"]) as z:
-        data = ROOT + "pin-clock-config/scripts/data/"
-        try:
-            part = json.loads(z.read(data + "configagent_boards/" + board_name + ".json"))[
-                "default_soc"
-            ]
-            rows = json.loads(z.read(data + "devices/" + part + ".json"))
-        except KeyError as e:
-            raise ValueError("Missing board or device in NXP database") from e
+    components = Components()
+    try:
+        part = json.loads(components.read(DATA + "configagent_boards/" + board_name + ".json"))[
+            "default_soc"
+        ]
+        if DATA + "devices/" + part + ".json" not in components.files:
+            raise ValueError(f"No NXP default device table for {part}. Pin validation unavailable")
+        rows = json.loads(components.read(DATA + "devices/" + part + ".json"))
+    except KeyError as e:
+        raise ValueError("Missing board or device in NXP database") from e
 
     def canonical(value):
         return re.sub(r"^(PIO|PORT)(?=\d)", "P", value.upper())
@@ -259,12 +252,6 @@ def inspect(sdk, t, info, pins):
     from .board import port_file, resource_key
 
     plan = t.nxp
-    if not settings().get("archive"):
-        if plan:
-            raise ValueError(
-                "This plan requires the bundled Board Migrator source. Extract the complete FPOC ZIP"
-            )
-        return None
     if not info.get("board_name"):
         raise ValueError("Cannot bind NXP database to unknown board.h")
     clock = port_file(sdk, t, "clock_config.c")
