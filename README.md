@@ -2,11 +2,11 @@
 
 Develop MCX and i.MX RT proof-of-concept firmware from a matching MCUXpresso SDK example. The portable FPOC Workbench uses one shared CLI and five skills across coding agents.
 
-> **NXP software notice.** This repository and the workbench release include selected NXP Board Migrator 1.0.0 components in source form. Before downloading, read the [NXP license](codex/vendor/LICENSE.txt), [AI addendum](codex/vendor/LICENSE_ADDENDUM.txt) and [notice](codex/NXP-NOTICE.md). By receiving or using the NXP software you enter into that agreement with NXP. Proceed only for authorized systems and if you accept the terms.
+> **NXP software notice.** This repository and the workbench release include selected NXP Board Migrator 1.0.0 components in source form. Before downloading, read the [NXP license](FPOC/vendor/LICENSE.txt), [AI addendum](FPOC/vendor/LICENSE_ADDENDUM.txt) and [notice](FPOC/NXP-NOTICE.md). By receiving or using the NXP software you enter into that agreement with NXP. Proceed only for authorized systems and if you accept the terms.
 
 ## Get the portable workbench
 
-[Download FPOC-Workbench-0.10.0.zip](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.10.0/FPOC-Workbench-0.10.0.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.10.0) · [Agent setup](codex/docs/CLIENTS.md) · [Architecture and tutorial](codex/README.md)
+[Download FPOC-Workbench-0.10.0.zip](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.10.0/FPOC-Workbench-0.10.0.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.10.0) · [Agent setup](FPOC/docs/CLIENTS.md) · [Architecture and tutorial](FPOC/README.md)
 
 ## Start with three messages
 
@@ -26,9 +26,9 @@ Download the ZIP. Give its local path to your coding agent or extract it and ope
 
 You may need to reload your client, approve a download, accept licenses or complete a sign-in. Python 3.11+ is needed for dependency setup. A missing uv can be installed privately in the workspace. Windows supports automated tool packages through MCUXpresso Installer. Linux and macOS system packages may need manual installation.
 
-[Agent instructions](codex/START-HERE.md) · [Manual setup](codex/docs/INSTALL.md)
+[Agent instructions](FPOC/START-HERE.md) · [Manual setup](FPOC/docs/INSTALL.md)
 
-GitHub Copilot and Codex can use the shared project skills. Vero Coder receives all five project skills in `.verorules/skills/` automatically. See [Vero setup](codex/docs/CLIENTS.md#vero-coder) for optional global installation. Other clients can use the portable instructions or custom skills export. Claude Code and Gemini CLI have workspace instruction files. The optional MCP integrations depend on the host. SDKs, build tools and Python dependencies are installed separately as needed.
+GitHub Copilot and Codex can use the shared project skills. Vero Coder receives all five project skills in `.verorules/skills/` automatically. See [Vero setup](FPOC/docs/CLIENTS.md#vero-coder) for optional global installation. Other clients can use the portable instructions or custom skills export. Claude Code and Gemini CLI have workspace instruction files. The optional MCP integrations depend on the host. SDKs, build tools and Python dependencies are installed separately as needed.
 
 ## FPOC workflow
 
@@ -61,6 +61,6 @@ The workbench accepts a compatible MCUXpresso west workspace. Choose an existing
 
 | Directory | Purpose |
 | --- | --- |
-| [codex/](codex/README.md) | Portable FPOC Workbench. The original directory name is retained for existing checkouts. Open this folder if using Git. |
+| [FPOC/](FPOC/README.md) | Portable FPOC Workbench. Open this folder if using Git. |
 
 Keep project settings, customer data, credentials, board backups and firmware output private.

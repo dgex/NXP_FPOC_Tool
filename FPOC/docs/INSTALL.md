@@ -27,7 +27,7 @@ Follow the manual steps 1–7 on a development computer. The first example build
 1. Review [the NXP notice](../NXP-NOTICE.md) and its license links before proceeding.
 2. Open [the 0.10.0 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.10.0) and select **FPOC-Workbench-0.10.0.zip** under Assets. The automatic GitHub source archives contain the repository checkout.
 3. Extract once into a short, writable location such as `C:/NXP/FPOC-Workbench` or `~/FPOC-Workbench`. Keep hidden directories. The selected NXP components are ready in `vendor/`. No Board Migrator download or installation is required.
-4. Open the folder containing **install.py**, **pyproject.toml** and **AGENTS.md** in your approved client. Open a terminal in that location. For a Git checkout, use the `codex/` subfolder.
+4. Open the folder containing **install.py**, **pyproject.toml** and **AGENTS.md** in your approved client. Open a terminal in that location. For a Git checkout, use the `FPOC/` subfolder.
 
 ## 2. Check prerequisites
 

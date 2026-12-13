@@ -29,7 +29,7 @@ Look for fpoc-installer, nxp-fpoc, fpoc-fit, fpoc-firmware and fpoc-debug. A rem
 
 ## Vero Coder
 
-**Project setup is included.** Open the extracted FPOC-Workbench directory itself in Vero Studio. If you cloned the repository, open the codex/ directory as your workspace. The skills are stored in `.verorules/skills/<skill-name>/SKILL.md`. Each file starts with YAML metadata whose name matches its folder. Opening the parent directory can prevent project discovery.
+**Project setup is included.** Open the extracted FPOC-Workbench directory itself in Vero Studio. If you cloned the repository, open the FPOC/ directory as your workspace. The skills are stored in `.verorules/skills/<skill-name>/SKILL.md`. Each file starts with YAML metadata whose name matches its folder. Opening the parent directory can prevent project discovery.
 
 Verify or restore missing project files without changing the SDK or installing software.
 
