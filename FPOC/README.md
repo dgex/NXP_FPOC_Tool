@@ -70,7 +70,7 @@ The workbench accepts a compatible MCUXpresso west workspace. Choose an existing
 
 The command line works independently of the agent. Firmware builds run locally. No board connection is needed until you decide to test on hardware.
 
-## Install and test the workbench
+## Install and verify the workbench
 
 The following CLI instructions are optional. After the agent sets up the workspace, `python run.py` can replace the prefix `uv run --locked fpoc` in all firmware examples, including machines without a global uv.
 
@@ -78,13 +78,12 @@ For a smoke test without a firmware SDK or board, use the following commands fro
 
 ```sh
 uv sync --locked
-uv run --locked pytest -q tests/test_cli.py
 uv run --locked fpoc doctor
 ```
 
-Expect **two passing tests**. They check the workspace configuration and exercise the CLI with a temporary SDK fixture, including the guard against replacing an existing project. At this point `doctor` can report an unconfigured SDK and missing optional tools. These tests work offline after dependency setup.
+`doctor` reports the tools it can find and whether an SDK is configured.
 
-**Host coverage.** Development and firmware validation used Linux x86-64. PowerShell examples are included for Windows users. Windows builds and hardware access have not been validated. See [validation history](docs/VALIDATION.md) for the specific compiler, SDK and hardware used.
+**Host coverage.** Development and firmware validation used Linux x86-64. PowerShell examples are included for Windows users. Windows builds and hardware access have not been validated. See [validation history](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.10.1/FPOC/docs/VALIDATION.md) for the specific compiler, SDK and hardware used.
 
 ## Configure a build machine
 
@@ -309,7 +308,6 @@ FPOC-Workbench/
 ├── fpoc/                  Python commands, board checks and C starters
 ├── examples/              Reusable project briefs
 ├── docs/                  Setup, NXP integration and hardware guides
-├── tests/                 Host and integration tests
 ├── tools/                 Workspace ZIP builder and file list
 ├── .fpoc/                 Local tool paths and indexes
 ├── briefs/                Local project requests
@@ -369,7 +367,7 @@ uv run --locked fpoc generate mcx-checked main
 
 Inspect the proposed pin_mux.c/.h and clock_config.c/.h under `output/mcx-checked/generated/main/` before integrating them. Compare initialization calls, core, additional pins, electrical settings and clock consumers. The workbench checks requested routes and clock targets against the exports. It leaves the working application and SDK unchanged. Generation does not design arbitrary PLL settings or automatically link candidates.
 
-**Validation boundary.** The installed 26.12 executable was tested offline with no cached processor data. The workbench rejected both incomplete exports. Successful live export still needs verification with those datasets. The generator adapter was also exercised using a fixture. See [validation results](docs/VALIDATION.md).
+**Validation boundary.** The installed 26.12 executable was tested offline with no cached processor data. The workbench rejected both incomplete exports. Successful live export still needs verification with those datasets. The generator adapter was also exercised using a fixture. See [validation results](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.10.1/FPOC/docs/VALIDATION.md).
 
 ### Optional ChipDocs
 
@@ -408,14 +406,14 @@ The image is `output/rt1170-display/build/display.elf`. Follow the [hardware gui
 
 Use an approved agent and only approved document roots. A client may forward local tool results to its model. Keep credentials, customer code, board files, probe identities and backups outside the distributed package. Selected NXP scripts and data are included under the NXP terms. SDKs, compilers, Config Tools processor models, and customer schematics are provided separately.
 
-To upgrade, extract into a fresh directory, register local paths and check a copy of the active project before retiring the previous workspace. To test changes and rebuild the **workbench ZIP** from the reviewed file list, run the following from this directory.
+To upgrade, extract into a fresh directory, register local paths and check a copy of the active project before retiring the previous workspace. The release ZIP contains the firmware workflow, examples, setup guides and required NXP files. Developer tests, fixtures and packaging tools live in the [GitHub source tree](https://github.com/dgex/NXP_FPOC_Tool/tree/main/FPOC). From the Git checkout, run the following in `FPOC/` to test changes and rebuild the ZIP.
 
 ```sh
-uv run --locked pytest -q
-uv run --locked ruff check fpoc tests tools
+uv run --locked --dev pytest -q
+uv run --locked --dev ruff check fpoc tests tools
 uv run --locked python tools/package.py
 ```
 
-The builder writes a ZIP and SHA-256 file to `dist/`. Update [the file list](tools/package-files.txt) when adding distributable files. SDK-specific tests skip when the SDK is unavailable. Preserve the NXP notice, agreement, addendum and software inventory with every copy. Optional serial validation and individual firmware handoff use [separate commands](docs/BENCH.md).
+The builder writes a ZIP and SHA-256 file to `dist/`. Update [the file list](https://github.com/dgex/NXP_FPOC_Tool/blob/main/FPOC/tools/package-files.txt) when adding distributable files. SDK-specific tests skip when the SDK is unavailable. Preserve the NXP notice, agreement, addendum and software inventory with every copy. Optional serial validation and individual firmware handoff use [separate commands](docs/BENCH.md).
 
 The design draws on [NXP Board Migrator](https://community.nxp.com/t5/Agentic-AI-Development/Getting-Started-with-Board-Migrator-Port-Your-Firmware-to-an-NXP/ta-p/2434886/jump-to/first-unread-message) and the [FRDM-MCXN947 UART routing example](https://github.com/dgex/FPOC_Benchmark/blob/main/docs/UART_PIN_ROUTE.md). This is an independent FAE workbench.

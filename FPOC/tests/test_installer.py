@@ -22,8 +22,7 @@ def test_original_installer():
 
 def test_no_changes_during_preview(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "tools").mkdir()
-    (tmp_path / "tools/package-files.txt").touch()
+    (tmp_path / "pyproject.toml").touch()
     for key in list(os.environ):
         if key.startswith(("FPOC_", "MCUX_CONFIG_")) or key == "ARMGCC_DIR":
             monkeypatch.delenv(key)
@@ -152,8 +151,7 @@ def test_packager_rejects_local_launch_paths(tmp_path):
 
 def test_auto_dependency_plan_without_sdk(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    Path("tools").mkdir()
-    Path("tools/package-files.txt").touch()
+    Path("pyproject.toml").touch()
     monkeypatch.setattr(setup, "WIN", True)
     monkeypatch.setattr(setup, "program", lambda name: None)
     monkeypatch.setattr(Path, "home", lambda: tmp_path)

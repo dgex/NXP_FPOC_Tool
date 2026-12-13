@@ -1,4 +1,4 @@
-# Install FPOC Workbench 0.10.0 and build your first application
+# Install FPOC Workbench 0.10.1 and build your first application
 
 ## Start with three messages
 
@@ -25,7 +25,7 @@ Follow the manual steps 1–7 on a development computer. The first example build
 ## 1. Download and extract the package
 
 1. Review [the NXP notice](../NXP-NOTICE.md) and its license links before proceeding.
-2. Open [the 0.10.0 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.10.0) and select **FPOC-Workbench-0.10.0.zip** under Assets. The automatic GitHub source archives contain the repository checkout.
+2. Open [the 0.10.1 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.10.1) and select **FPOC-Workbench-0.10.1.zip** under Assets. The automatic GitHub source archives contain the repository checkout.
 3. Extract once into a short, writable location such as `C:/NXP/FPOC-Workbench` or `~/FPOC-Workbench`. Keep hidden directories. The selected NXP components are ready in `vendor/`. No Board Migrator download or installation is required.
 4. Open the folder containing **install.py**, **pyproject.toml** and **AGENTS.md** in your approved client. Open a terminal in that location. For a Git checkout, use the `FPOC/` subfolder.
 
@@ -117,14 +117,13 @@ python3 -B install.py --fetch-sdk --armgcc /opt/arm-gnu --apply
 
 ```sh
 uv run --locked fpoc doctor
-uv run --locked pytest -q tests/test_cli.py
 uv run --locked fpoc nxp
 uv run --locked fpoc pin FRDM-MCXN947 P1_8
 uv run --locked fpoc check examples/mcx-checked.json --sdk "PATH"
 uv run --locked fpoc check examples/rt1170-checked.json --sdk "PATH"
 ```
 
-Expect two passing smoke tests. The component check should report 463 verified files, 375 populated device tables, 39 profiles and 33 templates. P1_8 should map to ball A1. The three MCXW72 profiles lack a matching default device table in the upstream data. They do not affect these two examples. Both example checks should end with `"blocked": false`. Confirm the physical revision and wiring before connecting any hardware.
+The component check should report 463 verified files, 375 populated device tables, 39 profiles and 33 templates. P1_8 should map to ball A1. The three MCXW72 profiles lack a matching default device table in the upstream data. They do not affect these two examples. Both example checks should end with `"blocked": false`. Confirm the physical revision and wiring before connecting any hardware.
 
 A preview exits with 0 after producing its inventory. For an applied plan, 0 means the local tool checks completed, 2 indicates a reload or incomplete build setup, and 1 signals a failed step. Check MCP availability and perform the [first firmware build](../README.md#build-your-first-firmware) separately. Configured endpoints and successful compilation cannot establish live hardware behavior.
 

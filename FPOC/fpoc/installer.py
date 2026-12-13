@@ -501,7 +501,7 @@ def main(argv=None):
             print(matches[0])
         return 0
     agents.prepare(args.agent, args.skills_dir, args.instructions_file)
-    if not Path("tools/package-files.txt").is_file():
+    if not Path("pyproject.toml").is_file():
         raise ValueError("Run from the FPOC workbench directory")
     if any(Path(d).is_symlink() for d in (".local", ".fpoc", ".venv")):
         raise ValueError("Setup requires local workspace directories")

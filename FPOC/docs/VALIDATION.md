@@ -46,9 +46,9 @@ The distribution checks each project copy in .verorules/skills against its share
 ## Repeat checks
 
 ```sh
-uv run --locked pytest -q
-uv run --locked ruff check fpoc tests
-uv run --locked ruff format --check fpoc tests
+uv run --locked --dev pytest -q
+uv run --locked --dev ruff check fpoc tests
+uv run --locked --dev ruff format --check fpoc tests
 cc -Wall -Wextra -Werror -fsanitize=address,undefined tests/test_card.c -o /tmp/fpoc-card
 /tmp/fpoc-card > /tmp/fpoc-preview.ppm
 ```

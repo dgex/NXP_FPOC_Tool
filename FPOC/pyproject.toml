@@ -1,6 +1,6 @@
 [project]
 name = "fae-fpoc"
-version = "0.10.0"
+version = "0.10.1"
 description = "Local MCUXpresso proof-of-concept workbench for field applications engineers"
 requires-python = ">=3.11"
 dependencies = [
@@ -25,6 +25,9 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["fpoc"]
+
+[tool.uv]
+default-groups = []
 
 [tool.ruff]
 line-length = 100
