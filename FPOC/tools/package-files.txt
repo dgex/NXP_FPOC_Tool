@@ -23,13 +23,9 @@ GEMINI.md
 NXP-NOTICE.md
 README.md
 START-HERE.md
-docs/BENCH.md
 docs/CLIENTS.md
 docs/INSTALL.md
-docs/NXP.md
-docs/RT1170.md
 docs/SETUP.md
-docs/display-preview.png
 examples/mcx-checked.json
 examples/mcx-edma.json
 examples/mcx-uart.json
