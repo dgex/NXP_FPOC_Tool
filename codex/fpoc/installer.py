@@ -434,8 +434,14 @@ def main(argv=None):
         action="store_true",
         help="Check or export agent instructions without SDK setup",
     )
-    parser.add_argument(
+    destinations = parser.add_mutually_exclusive_group()
+    destinations.add_argument(
         "--skills-dir", type=Path, help="Optional external directory to receive the five skills"
+    )
+    destinations.add_argument(
+        "--global-skills",
+        action="store_true",
+        help="Install Vero skills under the current user's ~/.vero/skills folder",
     )
     parser.add_argument(
         "--instructions-file", type=Path, help="Optional portable Markdown instructions file"
@@ -464,6 +470,10 @@ def main(argv=None):
     for option in ("--west-bin", "--armgcc", "--tools"):
         parser.add_argument(option, type=Path)
     args = parser.parse_args(argv)
+    if args.global_skills:
+        if args.agent != "vero":
+            parser.error("--global-skills requires --agent vero")
+        args.skills_dir = Path.home() / ".vero/skills"
     if args.agent_only and any(
         (
             args.guide,
@@ -552,7 +562,7 @@ def main(argv=None):
     if not args.apply:
         print("Preview only. Repeat approved options with --apply to proceed.")
         return 0
-    if args.skills_dir or args.instructions_file:
+    if args.agent == "vero" or args.skills_dir or args.instructions_file:
         agents.prepare(args.agent, args.skills_dir, args.instructions_file, apply=True)
     print("  Source:", source, flush=True)
     for action in actions:

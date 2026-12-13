@@ -1,6 +1,6 @@
 # Choose an AI agent
 
-Extract **FPOC-Workbench-0.6.0.zip** and open the folder containing `install.py`. The package includes five skills, portable instructions, the local CLI and the complete Board Migrator source archive. Read the [NXP notice](../NXP-NOTICE.md) before use. Choose an approved client with workspace access. The command line can also run independently.
+Extract **FPOC-Workbench-0.6.1.zip** and open the folder containing `install.py`. The package includes five skills, portable instructions, the local CLI and the complete Board Migrator source archive. Read the [NXP notice](../NXP-NOTICE.md) before use. Choose an approved client with workspace access. The command line can also run independently.
 
 ## Start with one prompt
 
@@ -9,7 +9,7 @@ Extract **FPOC-Workbench-0.6.0.zip** and open the folder containing `install.py`
 | Client | Project instructions | Preview |
 | --- | --- | --- |
 | GitHub Copilot | [.github/copilot-instructions.md](../.github/copilot-instructions.md) and the shared .agents/skills folders | `python -B install.py --agent copilot` |
-| Vero Coder | [AGENTS.md](../AGENTS.md) in project context or the portable export below | `python -B install.py --agent vero` |
+| Vero Coder | [Project skills](../.verorules/skills/) or [global installation](#vero-coder) | `python -B install.py --agent vero` |
 | Codex | [AGENTS.md](../AGENTS.md), .agents/skills and .codex/config.toml | `python -B install.py --agent codex` |
 | Claude Code | [CLAUDE.md](../CLAUDE.md) routes to the shared workflow | `python -B install.py --agent claude` |
 | Gemini CLI | [GEMINI.md](../GEMINI.md) routes to the shared workflow | `python -B install.py --agent gemini` |
@@ -29,9 +29,32 @@ copilot skill list --json
 
 Look for fpoc-installer, nxp-fpoc, fpoc-fit, fpoc-firmware and fpoc-debug. A remote agent does not automatically have the SDK or USB probe on your local machine.
 
-## Vero Coder and other clients
+## Vero Coder
 
-The Vero profile uses portable project instructions. A Vero-specific installation path or API has not been verified. If the client supports project rules, attach AGENTS.md or copy its contents into the workspace instructions. When native skill discovery is unavailable, tell the agent to open the referenced SKILL.md files as needed.
+**Project setup is included.** Open the extracted FPOC-Workbench directory itself in Vero Studio. If you cloned the repository, open the codex/ directory as your workspace. The skills are stored in `.verorules/skills/<skill-name>/SKILL.md`. Each file starts with YAML metadata whose name matches its folder. Opening the parent directory can prevent project discovery.
+
+Verify or restore missing project files without changing the SDK or installing software.
+
+```sh
+python -B install.py --agent vero --agent-only --apply
+```
+
+Ask Vero Coder to list its available FPOC skills. Look for `fpoc-installer`, `nxp-fpoc`, `fpoc-fit`, `fpoc-firmware` and `fpoc-debug`. The command checks the files on disk. Only the running client can confirm discovery. Start with this prompt.
+
+> Use fpoc-installer to check this workstation, then use nxp-fpoc for a FRDM-MCXN947 core 0 UART echo. Check the console pins and clock source. Do not connect to a board.
+
+**Optional global installation** makes the skills available to other Vero workspaces. It uses the signed-in user's home directory. On Windows the destination is `%USERPROFILE%\.vero\skills`. On Linux and macOS it is `~/.vero/skills`. Run the first command to preview the five files, then the second to create them.
+
+```sh
+python -B install.py --agent vero --agent-only --global-skills
+python -B install.py --agent vero --agent-only --global-skills --apply
+```
+
+Global skills refer back to this workbench by absolute path. Keep it in a permanent, approved location and reopen Vero after installation. Existing files with different content are left untouched. If a global skill already exists, review it before replacing anything. The standard setup uses project skills only.
+
+The Vero paths follow the client-provided skill specification. This integration does not depend on automatic loading of `.verorules/*.md` files. If skills are unavailable, use [AGENTS.md](../AGENTS.md) as explicit project context.
+
+## Other clients and portable exports
 
 For a single instruction file that also identifies the absolute workbench path, export it to a destination of your choice. This needs Python only and works without a firmware SDK.
 

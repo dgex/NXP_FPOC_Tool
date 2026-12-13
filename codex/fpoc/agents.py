@@ -12,6 +12,27 @@ PROFILES = {
     "codex": "AGENTS.md",
 }
 SKILLS = ("nxp-fpoc", "fpoc-installer", "fpoc-fit", "fpoc-firmware", "fpoc-debug")
+VERO_PROJECT = Path(".verorules/skills")
+
+
+def vero_sources(root):
+    """Derive project skill files from the shared source and validate the Vero names."""
+    outputs = {}
+    for name in SKILLS:
+        path = root / ".agents/skills" / name / "SKILL.md"
+        text = path.read_text("utf8")
+        header, sep, body = text.partition("\n---\n")
+        if (
+            not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", name)
+            or not sep
+            or not body.strip()
+            or not header.startswith("---\n")
+            or f"name: {name}" not in header.splitlines()
+            or not re.search(r"^description: [^\s].*$", header, re.MULTILINE)
+        ):
+            raise ValueError(f"Invalid Vero skill front matter: {path}")
+        outputs[root / VERO_PROJECT / name / "SKILL.md"] = text
+    return outputs
 
 
 def external_text(workspace, source):
@@ -49,13 +70,20 @@ def prepare(profile, skills_dir=None, instructions_file=None, *, apply=False):
     for source in (root / "AGENTS.md", entry, *files):
         if not source.is_file() or not source.resolve().is_relative_to(root):
             raise ValueError(f"Incomplete FPOC workspace: {source.name}")
-    print(f"Agent: {profile}   Instructions: {entry.relative_to(root)}   Skills: {len(files)}")
-    if profile in ("generic", "vero"):
+    location = entry.relative_to(root)
+    if profile == "vero":
+        location = skills_dir or VERO_PROJECT
+    print(f"Agent: {profile}   Instructions: {location}   Skills: {len(files)}")
+    if profile == "generic":
         print(
             "If the agent does not load AGENTS.md, attach that file or use its project instructions field."
         )
     outputs = {}
-    if skills_dir:
+    if profile == "vero" and (
+        not skills_dir or skills_dir.expanduser().absolute() == root / VERO_PROJECT
+    ):
+        outputs.update(vero_sources(root))
+    elif skills_dir:
         for source in files:
             dest = skills_dir.expanduser().absolute() / source.parent.name / "SKILL.md"
             outputs[dest] = external_text(root, source)
@@ -66,7 +94,7 @@ def prepare(profile, skills_dir=None, instructions_file=None, *, apply=False):
         outputs[dest] = external_text(root, root / "AGENTS.md")
     new = {}
     for dest, content in outputs.items():
-        if dest.is_symlink() or dest.parent.is_symlink():
+        if dest.is_symlink() or dest.parent.is_symlink() or dest.parent.parent.is_symlink():
             raise ValueError(f"Refusing a linked destination: {dest}")
         if dest.exists():
             if not dest.is_file() or dest.read_text("utf8") != content:
@@ -79,4 +107,11 @@ def prepare(profile, skills_dir=None, instructions_file=None, *, apply=False):
             dest.parent.mkdir(parents=True, exist_ok=True)
             with dest.open("x", encoding="utf8", newline="\n") as stream:
                 stream.write(content)
+    if profile == "vero":
+        if not new:
+            print("All five Vero skills are present and current.")
+        elif apply:
+            print("Vero skill export complete. Reload the workspace in Vero Coder.")
+        else:
+            print("Preview only. Add --apply to write missing files.")
     return len(new)

@@ -19,18 +19,24 @@ def package(root=ROOT):
     } or alternate != {"mcpServers": {"chipdocs": {"type": "http", "url": endpoint}}}:
         raise ValueError("Package from a clean checkout without personal MCP settings")
     sys.path.insert(0, str(ROOT))
+    from fpoc.agents import vero_sources
     from fpoc.vendor import BUNDLE, NOTICES, verify_bundle
 
     verify_bundle(root)
     meta = tomllib.loads((root / "pyproject.toml").read_text("utf8"))
     version = meta["project"]["version"]
     names = (root / "tools/package-files.txt").read_text("utf8").splitlines()
+    mirrors = vero_sources(root)
+    for path, text in mirrors.items():
+        if path.read_text("utf8") != text:
+            raise ValueError(f"Vero project skill differs from shared source: {path}")
     required = {
         "AGENTS.md",
         "install.py",
         "NXP-NOTICE.md",
         BUNDLE.as_posix(),
         *(f"vendor/{item}" for item in NOTICES),
+        *(path.relative_to(root).as_posix() for path in mirrors),
     }
     if missing := required.difference(names):
         raise ValueError(f"Incomplete distribution: {sorted(missing)}")

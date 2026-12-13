@@ -33,6 +33,10 @@ A clean Linux extraction was tested with an empty home directory, no external Bo
 
 GitHub Copilot CLI 1.0.125 listed all five enabled project skills from the extracted folder. The Vero profile was tested by exporting instructions and five SKILL.md files to temporary paths. Native Vero Coder discovery was not validated. Client profile checks do not establish authenticated sessions or live MCP operation.
 
+## Vero project and global installation 0.6.1
+
+The distribution checks each project copy in .verorules/skills against its shared source. Tests parse all five YAML headers, validate folder names and descriptions, and exercise preview, conflict handling, restoration and repeated installation. The global installation test uses an isolated home directory. These are filesystem and CLI checks. Vero Studio was unavailable for live discovery.
+
 ## Repeat checks
 
 ```sh

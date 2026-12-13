@@ -1,6 +1,6 @@
 # FPOC Workbench for MCX and i.MX RT
 
-[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.6.0/FPOC-Workbench-0.6.0.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.6.0) · [Agent setup](docs/CLIENTS.md) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring)
+[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.6.1/FPOC-Workbench-0.6.1.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.6.1) · [Agent setup](docs/CLIENTS.md) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring)
 
 **One ZIP includes the FPOC CLI, five skills and NXP Board Migrator 1.0.0.** Extract it once. The workbench reads the included Board Migrator source directly. No second Board Migrator download or extraction is needed.
 
@@ -20,6 +20,8 @@ python -B install.py --agent copilot --sdk "/path/to/sdk" --apply
 uv run --locked fpoc nxp
 uv run --locked fpoc pin FRDM-MCXN947 P1_8
 ```
+
+**Vero Coder** users can open the extracted folder directly. The five skills are already under `.verorules/skills/`. See [Vero project and global setup](docs/CLIENTS.md#vero-coder).
 
 You can also start with this prompt.
 
@@ -232,7 +234,8 @@ FPOC-Workbench/
 ├── AGENTS.md              Shared instructions
 ├── install.py             Portable setup and agent export
 ├── vendor/                Original NXP source, terms and inventory
-├── .agents/skills/        Five agent skills and their descriptors
+├── .agents/skills/        Five shared skills and their descriptors
+├── .verorules/skills/     Vero Coder project skills
 ├── .codex/config.toml     Optional ChipDocs endpoint for Codex
 ├── .mcp.json              ChipDocs endpoint for compatible clients
 ├── fpoc/                  Python commands, board checks and C starters

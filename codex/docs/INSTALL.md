@@ -19,6 +19,8 @@ python -B install.py
 
 Choose a client with `--agent copilot`, `--agent vero`, `--agent codex`, `--agent claude` or `--agent gemini`. The default is generic. Without `--apply` the command only reports the plan. It reads the verified NXP skill, guide and probe, runs the original `probe`, `tools`, `jlink-settings` and `jlink-path` checks and identifies the FPOC SDK and tools. A missing platform extension does not block a CLI firmware build. The agent checks MCP availability separately.
 
+For Vero Coder, [the five project skills and optional global installation](CLIENTS.md#vero-coder) are independent of the SDK setup.
+
 ## Choose the setup that fits your machine
 
 **Existing SDK, all platforms.** Supply your trusted west workspace. The first line previews the second. Add `--west-bin`, `--armgcc` or `--tools` for nonstandard locations. Use the Config Tools root containing bin/tools or bin/tools.exe.
