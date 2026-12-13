@@ -6,7 +6,7 @@ Develop MCX and i.MX RT proof-of-concept firmware from a matching MCUXpresso SDK
 
 ## Get the portable workbench
 
-[Download FPOC-Workbench-0.10.2.zip](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.10.2/FPOC-Workbench-0.10.2.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.10.2) · [Agent setup](FPOC/docs/CLIENTS.md) · [Architecture and tutorial](FPOC/README.md)
+[Download FPOC-Workbench-0.11.0.zip](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.11.0/FPOC-Workbench-0.11.0.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.11.0) · [Agent setup](FPOC/docs/CLIENTS.md) · [Architecture and tutorial](FPOC/README.md)
 
 The ZIP contains the firmware workflow and setup guides. See the [advanced walkthroughs](FPOC/docs/ADVANCED.md) and [bench guide](FPOC/docs/BENCH.md) on GitHub. Developer tests and packaging tools are in the [FPOC source tree](FPOC/).
 
@@ -32,7 +32,7 @@ Download the ZIP. Give its local path to your coding agent or extract it and ope
 
 > $nxp-fpoc Create a new project called RT1170-Display.
 
-In the 0.11.0 source tree, the skill creates the workspace and returns a folder link. Ask it to review your documents and start firmware when ready. [Single-project guide](FPOC/docs/WORKSPACES.md)
+The skill creates the workspace and returns a folder link. Ask it to review your documents and start firmware when ready. [Single-project guide](FPOC/docs/WORKSPACES.md)
 
 You may need to reload your client, approve a download, accept licenses or complete a sign-in. Python 3.11+ is needed for dependency setup. A missing uv can be installed privately in the workspace. Windows supports automated tool packages through MCUXpresso Installer. Linux and macOS system packages may need manual installation.
 

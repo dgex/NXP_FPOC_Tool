@@ -1,6 +1,6 @@
 # FPOC Workbench for MCX and i.MX RT
 
-[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.10.2/FPOC-Workbench-0.10.2.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.10.2) · [Agent setup](docs/CLIENTS.md) · [Workflow](#fpoc-workflow) · [Architecture](#architecture) · [Pin and clock checks](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.10.2/FPOC/docs/ADVANCED.md#check-pins-clocks-and-wiring)
+[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.11.0/FPOC-Workbench-0.11.0.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.11.0) · [Agent setup](docs/CLIENTS.md) · [Workflow](#fpoc-workflow) · [Architecture](#architecture) · [Pin and clock checks](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/ADVANCED.md#check-pins-clocks-and-wiring)
 
 **One ZIP contains the firmware CLI, five skills and the NXP components used by FPOC.** The installer, pin and clock checks, device tables and board document parsers work directly from `vendor/`. The package has no nested ZIP or migration workflow.
 
@@ -117,9 +117,9 @@ The workbench accepts a compatible MCUXpresso west workspace. Choose an existing
 | Try the CLI | uv, Python 3.11 or newer, dependency access | [Smoke test](#install-and-verify-the-workbench) |
 | Build the MCXN947 UART example | MCUXpresso SDK, west, CMake, Ninja, Git and Arm GNU | [First build](#build-your-first-firmware) |
 | Start your own project | A working SDK installation and the intended behavior | [Agent prompts](#work-with-an-agent) or [project brief](#describe-a-new-project) |
-| Check exact package balls and clocks | Included Board Migrator data | [NXP checks](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.10.2/FPOC/docs/ADVANCED.md#check-pins-clocks-and-wiring) |
-| Generate candidate pin and clock files | Config Tools with the correct device and board data | [Code generation](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.10.2/FPOC/docs/ADVANCED.md#generate-and-review-configuration-files) |
-| Drive a 720 × 1280 display | RT1170 EVKB, M7, RK055MHD091 and suitable board power | [Display pilot](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.10.2/FPOC/docs/ADVANCED.md#run-the-rt1170-display-example) |
+| Check exact package balls and clocks | Included Board Migrator data | [NXP checks](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/ADVANCED.md#check-pins-clocks-and-wiring) |
+| Generate candidate pin and clock files | Config Tools with the correct device and board data | [Code generation](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/ADVANCED.md#generate-and-review-configuration-files) |
+| Drive a 720 × 1280 display | RT1170 EVKB, M7, RK055MHD091 and suitable board power | [Display pilot](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/ADVANCED.md#run-the-rt1170-display-example) |
 
 The command line works independently of the agent. Firmware builds run locally. No board connection is needed until you decide to test on hardware.
 
@@ -136,7 +136,7 @@ uv run --locked fpoc doctor
 
 `doctor` reports the tools it can find and whether an SDK is configured.
 
-**Host coverage.** Development and firmware validation used Linux x86-64. PowerShell examples are included for Windows users. Windows builds and hardware access have not been validated. See [validation history](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.10.2/FPOC/docs/VALIDATION.md) for the specific compiler, SDK and hardware used.
+**Host coverage.** Development and firmware validation used Linux x86-64. PowerShell examples are included for Windows users. Windows builds and hardware access have not been validated. See [validation history](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/VALIDATION.md) for the specific compiler, SDK and hardware used.
 
 ## Configure a build machine
 
@@ -374,9 +374,9 @@ The last three top-level directories are local and ignored by Git. Back up proje
 
 ## Advanced guides on GitHub
 
-- [Pin, clock and wiring checks, Config Tools and the RT1170 display example](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.10.2/FPOC/docs/ADVANCED.md)
-- [RT1170 hardware bring-up and preview](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.10.2/FPOC/docs/RT1170.md)
-- [Bench evidence and firmware handoff](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.10.2/FPOC/docs/BENCH.md)
+- [Pin, clock and wiring checks, Config Tools and the RT1170 display example](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/ADVANCED.md)
+- [RT1170 hardware bring-up and preview](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/RT1170.md)
+- [Bench evidence and firmware handoff](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/BENCH.md)
 
 ## Troubleshooting
 
@@ -404,6 +404,6 @@ uv run --locked --dev ruff check fpoc tests tools
 uv run --locked python tools/package.py
 ```
 
-The builder writes a ZIP and SHA-256 file to `dist/`. Update [the file list](https://github.com/dgex/NXP_FPOC_Tool/blob/main/FPOC/tools/package-files.txt) when adding distributable files. SDK-specific tests skip when the SDK is unavailable. Preserve the NXP notice, agreement, addendum and software inventory with every copy. Optional serial validation and individual firmware handoff use [separate commands](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.10.2/FPOC/docs/BENCH.md).
+The builder writes a ZIP and SHA-256 file to `dist/`. Update [the file list](https://github.com/dgex/NXP_FPOC_Tool/blob/main/FPOC/tools/package-files.txt) when adding distributable files. SDK-specific tests skip when the SDK is unavailable. Preserve the NXP notice, agreement, addendum and software inventory with every copy. Optional serial validation and individual firmware handoff use [separate commands](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/BENCH.md).
 
 The design draws on [NXP Board Migrator](https://community.nxp.com/t5/Agentic-AI-Development/Getting-Started-with-Board-Migrator-Port-Your-Firmware-to-an-NXP/ta-p/2434886/jump-to/first-unread-message) and the [FRDM-MCXN947 UART routing example](https://github.com/dgex/FPOC_Benchmark/blob/main/docs/UART_PIN_ROUTE.md). This is an independent FAE workbench.
