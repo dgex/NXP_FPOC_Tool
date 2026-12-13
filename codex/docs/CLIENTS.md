@@ -1,17 +1,15 @@
 # Choose an AI agent
 
-Extract **FPOC-Workbench-0.7.0.zip** and open the folder containing `install.py`. The package includes five skills, portable instructions, the local CLI and selected NXP components. Read the [NXP notice](../NXP-NOTICE.md) before use. Choose an approved client with workspace access. The command line can also run independently.
+Extract **FPOC-Workbench-0.8.0.zip** and open the folder containing `install.py`. The package includes five skills, portable instructions, the local CLI and selected NXP components. Read the [NXP notice](../NXP-NOTICE.md) before use. Choose an approved client with workspace access. The command line can also run independently.
 
-## Start with one prompt
-
-> Read AGENTS.md in the workspace. Use fpoc-installer to check my machine and show me the setup plan. Reuse my installed tools. After approval, build the FRDM-MCXN947 core 0 UART example with SDK 26.09.00. Check its pins and clocks and leave the board unprogrammed.
+Use [the three prompts](../START-HERE.md) in order. The first verifies or installs only workspace skills. The second runs fpoc-installer. The third starts nxp-fpoc. If your host does not recognize a skill name, ask it to read the corresponding SKILL.md file directly.
 
 | Client | Project instructions | Preview |
 | --- | --- | --- |
 | GitHub Copilot | [.github/copilot-instructions.md](../.github/copilot-instructions.md) and the shared .agents/skills folders | `python -B install.py --agent copilot` |
 | Vero Coder | [Project skills](../.verorules/skills/) or [global installation](#vero-coder) | `python -B install.py --agent vero` |
 | Codex | [AGENTS.md](../AGENTS.md), .agents/skills and .codex/config.toml | `python -B install.py --agent codex` |
-| Claude Code | [CLAUDE.md](../CLAUDE.md) routes to the shared workflow | `python -B install.py --agent claude` |
+| Claude Code | [CLAUDE.md](../CLAUDE.md) routes to the shared workflow. Skills install into .claude/skills/ | `python -B install.py --agent claude --agent-only` |
 | Gemini CLI | [GEMINI.md](../GEMINI.md) routes to the shared workflow | `python -B install.py --agent gemini` |
 | Other coding assistants | Attach AGENTS.md and give the agent access to this folder and a terminal | `python -B install.py --agent generic` |
 

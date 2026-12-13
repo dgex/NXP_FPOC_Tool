@@ -1,11 +1,31 @@
-# Install FPOC Workbench 0.7.0 and build your first application
+# Install FPOC Workbench 0.8.0 and build your first application
 
-Follow steps 1–7 on a development computer. The first example builds an MCXN947 UART echo project. No board, probe, ChipDocs login or Config Tools installation is needed to compile that example. For the RT1170 display use the alternative in step 7.
+## Start with three messages
+
+Download the ZIP. Give its local path to your coding agent or extract it and open **FPOC-Workbench/**. Use an approved agent that can read files and run local commands. Send each message separately. You do not need to type terminal commands.
+
+**1. Install the skills**
+
+> Install the FPOC skills from this package for this workspace. Follow START-HERE.md and verify the five skills. Stop before installing dependencies.
+
+**2. Prepare the computer**
+
+> Run fpoc-installer. Check my dependencies, reuse what is installed and install the missing build tools and SDK after I approve the plan. Verify setup.
+
+**3. Start the FPOC**
+
+> Run nxp-fpoc to start my FPOC. Ask me for my board, connected peripherals and what I want to demonstrate. Check pins and clocks, build the firmware and leave the board unprogrammed.
+
+You may need to reload your client, approve a download, accept licenses or complete a sign-in. Python 3.11+ is needed for dependency setup. A missing uv can be installed privately in the workspace. Windows supports automated tool packages through MCUXpresso Installer. Linux and macOS system packages may need manual installation.
+
+See [START-HERE.md](../START-HERE.md) for the instructions your agent follows. The rest of this guide is the manual alternative.
+
+Follow the manual steps 1–7 on a development computer. The first example builds an MCXN947 UART echo project. No board, probe, ChipDocs login or Config Tools installation is needed to compile that example. For the RT1170 display use the alternative in step 7.
 
 ## 1. Download and extract the package
 
 1. Sign in to GitHub with an account that has access to the private repository. Review [the NXP notice](../NXP-NOTICE.md) and its license links before proceeding.
-2. Open [the 0.7.0 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.7.0) and select **FPOC-Workbench-0.7.0.zip** under Assets. The automatic GitHub source archives contain both implementations.
+2. Open [the 0.8.0 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.8.0) and select **FPOC-Workbench-0.8.0.zip** under Assets. The automatic GitHub source archives contain both implementations.
 3. Extract once into a short, writable location such as `C:/NXP/FPOC-Workbench` or `~/FPOC-Workbench`. Keep hidden directories. The selected NXP components are ready in `vendor/`. No Board Migrator download or installation is required.
 4. Open the folder containing **install.py**, **pyproject.toml** and **AGENTS.md** in your approved client. Open a terminal in that location. For a Git checkout, use the `codex/` subfolder.
 
@@ -16,7 +36,7 @@ python --version
 uv --version
 ```
 
-Use Python 3.11 or newer. If a command is missing, install it from your approved software portal or the links below and reopen the terminal.
+Use Python 3.11 or newer. For the manual uv commands below install uv through your approved software portal. In agent mode, approved setup can install a private copy using Python venv and pip.
 
 - Use [Python 3.11 or newer](https://www.python.org/downloads/) and [uv](https://docs.astral.sh/uv/getting-started/installation/). The preview uses Python's standard library. On Linux or macOS substitute `python3` if needed.
 - Read the [NXP notice](../NXP-NOTICE.md), [agreement](../vendor/LICENSE.txt) and [AI addendum](../vendor/LICENSE_ADDENDUM.txt). The workbench checks the included components against vendor/files.json. Leave vendor/ intact.
@@ -30,6 +50,8 @@ For Vero Coder the five skills are in `.verorules/skills/`. GitHub Copilot and C
 > Read AGENTS.md and use fpoc-installer. Check my computer for MCX and i.MX RT development, show me the missing tools, then apply the setup I approve. Leave the board untouched.
 
 ## 4. Preview the setup
+
+For automatic selection the agent runs `python -B install.py --auto --agent vero` (or the appropriate client name). If no SDK is found it proposes downloading the SDK. On Windows it selects missing build tools. Optional debugging and configuration tools remain separate. After approval it repeats the command with `--apply`. If uv is missing, the installer uses a private copy in .local/fpoc-bootstrap. Firmware commands then work with `python run.py doctor` and `python run.py build NAME`. To review a manual setup instead, run the following.
 
 ```sh
 python -B install.py

@@ -379,7 +379,7 @@ def print_plan(report, sdk, west, arm, windows, options):
     )
     print("  west:", west or "create isolated SDK environment when configuring SDK")
     print("  Arm GNU:", arm or "missing")
-    print("  uv:", program("uv") or "missing, see https://docs.astral.sh/uv/")
+    print("  uv:", program("uv") or "use or install a workspace-only copy in .local/fpoc-bootstrap")
     if WIN:
         print("  Windows actions available:", ", ".join(windows) or "none")
         print("  MCUXpresso Installer:", nxp_installer() or "not found")
@@ -391,6 +391,25 @@ def print_plan(report, sdk, west, arm, windows, options):
     if options.configure_jlink:
         target = ".codex/config.toml" if options.agent == "codex" else ".mcp.json"
         print(f"  Add verified J-Link launch settings to {target} if missing.")
+
+
+def ensure_uv():
+    """Bootstrap only in the workspace, after the installation plan is approved."""
+    if program("uv"):
+        return
+    target = Path(".local/fpoc-bootstrap").absolute()
+    if target.resolve() != target:
+        raise ValueError("Expected a local bootstrap environment")
+    python = target / BIN / PY
+    if not target.exists():
+        run([sys.executable, "-m", "venv", target])
+    if not python.is_file() or not (target / "pyvenv.cfg").is_file():
+        raise ValueError("Incomplete private bootstrap environment")
+    if not executable(python.parent, "uv"):
+        run([python, "-m", "pip", "install", "uv==0.13.15"])
+    if not executable(python.parent, "uv"):
+        raise ValueError("Could not bootstrap uv. See docs/INSTALL.md")
+    os.environ["PATH"] = str(python.parent) + os.pathsep + os.environ["PATH"]
 
 
 def main(argv=None):
@@ -437,6 +456,11 @@ def main(argv=None):
     )
     for option in ("--west-bin", "--armgcc", "--tools"):
         parser.add_argument(option, type=Path)
+    parser.add_argument(
+        "--auto",
+        action="store_true",
+        help="Choose missing build dependencies and fetch the SDK only when absent",
+    )
     args = parser.parse_args(argv)
     if args.global_skills:
         if args.agent != "vero":
@@ -444,6 +468,7 @@ def main(argv=None):
         args.skills_dir = Path.home() / ".vero/skills"
     if args.agent_only and any(
         (
+            args.auto,
             args.guide,
             args.windows_tools,
             args.fetch_sdk,
@@ -508,6 +533,11 @@ def main(argv=None):
             ),
             None,
         )
+    if args.auto:
+        if not sdk:
+            args.fetch_sdk = True
+        if WIN and not args.windows_tools:
+            args.windows_tools = ["build"]
     if args.fetch_sdk and sdk and sdk != Path(".local/fpoc-sdk").resolve():
         raise ValueError(f"SDK already found at {sdk}. Omit --fetch-sdk to keep it")
     if arm:
@@ -528,7 +558,7 @@ def main(argv=None):
     if not args.apply:
         print("Preview only. Repeat approved options with --apply to proceed.")
         return 0
-    if args.agent == "vero" or args.skills_dir or args.instructions_file:
+    if args.agent in ("vero", "claude") or args.skills_dir or args.instructions_file:
         agents.prepare(args.agent, args.skills_dir, args.instructions_file, apply=True)
     print("  Verified NXP files:", Components().verify_all(), flush=True)
     for action in actions:
@@ -543,8 +573,7 @@ def main(argv=None):
             raise ValueError(
                 f"{action} still missing after installation. Check the installer and restart your shell"
             )
-    if not program("uv"):
-        raise ValueError("Install uv first. See docs/INSTALL.md")
+    ensure_uv()
     run(
         [
             "uv",
@@ -577,6 +606,8 @@ def main(argv=None):
     ):
         print("Setup incomplete. Check the SDK, compiler, CMake, Ninja and Git.")
         return 2
+    run([sys.executable, "run.py", "schema"], stdout=subprocess.DEVNULL)
+    print("Build dependencies checked. Next ask your agent: Run nxp-fpoc to start my FPOC.")
     return 0
 
 

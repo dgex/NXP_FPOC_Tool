@@ -1,6 +1,6 @@
 # FPOC Workbench for MCX and i.MX RT
 
-[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.7.0/FPOC-Workbench-0.7.0.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.7.0) · [Agent setup](docs/CLIENTS.md) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring)
+[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.8.0/FPOC-Workbench-0.8.0.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.8.0) · [Agent setup](docs/CLIENTS.md) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring)
 
 **One ZIP contains the firmware CLI, five skills and the NXP components used by FPOC.** The installer, pin and clock checks, device tables and board document parsers work directly from `vendor/`. The package has no nested ZIP or migration workflow.
 
@@ -10,24 +10,25 @@
 
 Field application engineers can select an MCUXpresso SDK example, check the target's pins and clocks, adapt the firmware and reproduce a local build. The same workflow runs from a terminal or a coding assistant with file access. SDKs, build tools and Python dependencies are separate from the ZIP. First setup may need network access.
 
-## Quick start
+## Start with three messages
 
-1. Open **FPOC-Workbench/** in your approved agent or terminal. Use the folder with install.py and pyproject.toml. In a Git checkout this folder retains its original name, `codex/`.
-2. Have Python 3.11+ and [uv](https://docs.astral.sh/uv/getting-started/installation/) available. Run `python -B install.py` to preview setup.
-3. Choose [GitHub Copilot, Vero Coder, Codex, Claude Code, Gemini CLI or another agent](docs/CLIENTS.md). You can also use the CLI alone.
-4. Review [setup options](docs/INSTALL.md) and approve the changes you need. For example, to use an existing SDK with GitHub Copilot, substitute your own west workspace below.
+Download the ZIP. Give its local path to your coding agent or extract it and open **FPOC-Workbench/**. Use an approved agent that can read files and run local commands. Send each message separately. You do not need to type terminal commands.
 
-```sh
-python -B install.py --agent copilot --sdk "/path/to/sdk" --apply
-uv run --locked fpoc nxp
-uv run --locked fpoc pin FRDM-MCXN947 P1_8
-```
+**1. Install the skills**
 
-**Vero Coder** users can open the extracted folder directly. The five skills are already under `.verorules/skills/`. See [Vero project and global setup](docs/CLIENTS.md#vero-coder).
+> Install the FPOC skills from this package for this workspace. Follow START-HERE.md and verify the five skills. Stop before installing dependencies.
 
-You can also start with this prompt.
+**2. Prepare the computer**
 
-> Read AGENTS.md and use fpoc-installer to check my machine. Show me what needs installation, then set up MCX and i.MX RT development after approval. Use the bundled board and device data.
+> Run fpoc-installer. Check my dependencies, reuse what is installed and install the missing build tools and SDK after I approve the plan. Verify setup.
+
+**3. Start the FPOC**
+
+> Run nxp-fpoc to start my FPOC. Ask me for my board, connected peripherals and what I want to demonstrate. Check pins and clocks, build the firmware and leave the board unprogrammed.
+
+You may need to reload your client, approve a download, accept licenses or complete a sign-in. Python 3.11+ is needed for dependency setup. A missing uv can be installed privately in the workspace. Windows supports automated tool packages through MCUXpresso Installer. Linux and macOS system packages may need manual installation.
+
+[Start here](START-HERE.md) · [Agent compatibility](docs/CLIENTS.md) · [Manual setup and troubleshooting](docs/INSTALL.md)
 
 ## Choose a starting point
 
@@ -43,6 +44,8 @@ You can also start with this prompt.
 The command line works independently of the agent. Firmware builds run locally. No board connection is needed until you decide to test on hardware.
 
 ## Install and test the workbench
+
+The following CLI instructions are optional. After the agent sets up the workspace, `python run.py` can replace the prefix `uv run --locked fpoc` in all firmware examples, including machines without a global uv.
 
 For a smoke test without a firmware SDK or board, use the following commands from the extracted workspace. Keep all hidden folders and the vendor directory in place.
 
@@ -247,6 +250,8 @@ Automatic import supports selected single-C-file BSD-3-Clause driver examples wi
 
 ```text
 FPOC-Workbench/
+├── START-HERE.md          Three messages for the coding agent
+├── run.py                 Local CLI after dependency setup
 ├── AGENTS.md              Shared instructions
 ├── install.py             Portable setup and agent export
 ├── vendor/                Verified components, licenses and file manifest

@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @pytest.mark.parametrize("profile", list(agents.PROFILES))
 def test_workspace_profiles(profile, monkeypatch):
     monkeypatch.chdir(ROOT)
-    assert agents.prepare(profile) == 0
+    assert agents.prepare(profile) in ((0, 5) if profile == "claude" else (0,))
 
 
 def test_agent_export_and_conflict(tmp_path, monkeypatch):

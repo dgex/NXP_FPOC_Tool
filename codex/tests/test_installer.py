@@ -148,3 +148,53 @@ def test_packager_rejects_local_launch_paths(tmp_path):
     assert proc.returncode != 0 and b"personal MCP settings" in proc.stderr
     assert hashlib.sha256(config.read_bytes()).digest() == before
     assert not (tmp_path / "dist").exists()
+
+
+def test_auto_dependency_plan_without_sdk(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    Path("tools").mkdir()
+    Path("tools/package-files.txt").touch()
+    monkeypatch.setattr(setup, "WIN", True)
+    monkeypatch.setattr(setup, "program", lambda name: None)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(setup.agents, "prepare", lambda *args: 0)
+    monkeypatch.setattr(os, "environ", {"PATH": ""})
+    monkeypatch.setattr(
+        setup, "probe", lambda _: {"missing": [], "build": ["ARM_GCC"], "agent": []}
+    )
+    monkeypatch.setattr(
+        setup, "run", lambda *a, **kw: pytest.fail("preview performed installation")
+    )
+    assert setup.main(["--auto"]) == 0
+    plan = capsys.readouterr().out
+    assert "download 26.09.00" in plan and "MCUXpresso SDK Developer" in plan
+    assert not Path(".local").exists() and not Path("output").exists()
+
+
+def test_skills_only_does_not_start_dependency_setup(tmp_path, monkeypatch):
+    import shutil
+
+    for name in ("AGENTS.md", "CLAUDE.md"):
+        shutil.copy(ROOT / name, tmp_path)
+    shutil.copytree(ROOT / ".agents", tmp_path / ".agents")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(setup, "source_files", lambda: pytest.fail("tool checks happened"))
+    for _ in range(2):
+        assert setup.main(["--agent", "claude", "--agent-only", "--apply"]) == 0
+    assert len(list(Path(".claude/skills").glob("*/SKILL.md"))) == 5
+    assert not any(Path(name).exists() for name in (".venv", ".fpoc", "output", ".local"))
+
+
+def test_local_uv_reuse(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    target = tmp_path / ".local/fpoc-bootstrap" / setup.BIN
+    target.mkdir(parents=True)
+    (target.parent / "pyvenv.cfg").touch()
+    (target / setup.PY).touch()
+    uv = target / ("uv.exe" if os.name == "nt" else "uv")
+    uv.touch()
+    uv.chmod(0o755)
+    monkeypatch.setenv("PATH", "")
+    monkeypatch.setattr(setup, "run", lambda *a, **kw: pytest.fail("should reuse private uv"))
+    setup.ensure_uv()
+    assert Path(setup.program("uv")) == uv

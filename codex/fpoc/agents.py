@@ -70,7 +70,9 @@ def prepare(profile, skills_dir=None, instructions_file=None, *, apply=False):
     for source in (root / "AGENTS.md", entry, *files):
         if not source.is_file() or not source.resolve().is_relative_to(root):
             raise ValueError(f"Incomplete FPOC workspace: {source.name}")
-    location = entry.relative_to(root)
+    if profile == "claude" and not skills_dir:
+        skills_dir = root / ".claude/skills"
+    location = skills_dir or entry.relative_to(root)
     if profile == "vero":
         location = skills_dir or VERO_PROJECT
     print(f"Agent: {profile}   Instructions: {location}   Skills: {len(files)}")
@@ -83,6 +85,9 @@ def prepare(profile, skills_dir=None, instructions_file=None, *, apply=False):
         not skills_dir or skills_dir.expanduser().absolute() == root / VERO_PROJECT
     ):
         outputs.update(vero_sources(root))
+    elif profile == "claude" and skills_dir == root / ".claude/skills":
+        for source in files:
+            outputs[skills_dir / source.parent.name / "SKILL.md"] = source.read_text("utf8")
     elif skills_dir:
         for source in files:
             dest = skills_dir.expanduser().absolute() / source.parent.name / "SKILL.md"
