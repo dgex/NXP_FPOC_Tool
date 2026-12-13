@@ -1,4 +1,0 @@
-__pycache__/
-*.pyc
-# release zips are built locally, not committed
-*.zip
