@@ -24,13 +24,13 @@ Configure replaces ignored `.fpoc/paths.json` and refreshes the index. Omit opti
 
 ## Board Migrator MCP integrations
 
-The Codex edition uses the three integrations listed in the Board Migrator 1.0.0 package under `docs/installation_guide.md`, section 5. Its `docs/ARCHITECTURE.md` shows the same three names. The skills run local checks and builds through `uv run --locked fpoc`. No Python MCP server runs in this workspace.
+The workbench uses the three integrations listed in the Board Migrator 1.0.0 package under `docs/installation_guide.md`, section 5. Its `docs/ARCHITECTURE.md` shows the same three names. The skills run local checks and builds through `uv run --locked fpoc`. No Python MCP server runs in this workspace.
 
-For a CLI smoke test run `uv run --locked pytest -q tests/test_cli.py`. For the firmware workflow, run `uv run --locked fpoc doctor`, then use `find`, `cite`, `pin`, `trace`, `check`, `init`, `build` and `status` as described in the [tutorial](../README.md). Run commands from the workbench directory. For another working directory use `uv --directory /absolute/path/to/codex run --locked fpoc doctor`.
+For a CLI smoke test run `uv run --locked pytest -q tests/test_cli.py`. For the firmware workflow, run `uv run --locked fpoc doctor`, then use `find`, `cite`, `pin`, `trace`, `check`, `init`, `build` and `status` as described in the [tutorial](../README.md). Run commands from the workbench directory. For another working directory use `uv --directory /absolute/path/to/FPOC-Workbench run --locked fpoc doctor`.
 
 ### chipdocs
 
-This is the only shared service address in the distribution. Use either the project-level Codex TOML or the alternative MCP JSON for your client. Follow [NXP data and ChipDocs sign-in](NXP.md#chipdocs) when remote lookup is authorized. If unavailable, use approved local documentation and record which facts remain unverified.
+This is the only shared service address in the distribution. Use the project-level Codex TOML or the MCP JSON for compatible clients. See [agent profiles](CLIENTS.md). Follow [NXP data and ChipDocs sign-in](NXP.md#chipdocs) when remote lookup is authorized. If unavailable, use approved local documentation and record which facts remain unverified.
 
 ### mcuxpresso-tools
 

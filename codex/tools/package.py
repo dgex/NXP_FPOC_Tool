@@ -1,7 +1,8 @@
-"""Assemble the standalone Codex workspace only from the reviewed file list."""
+"""Assemble the portable FPOC workspace only from the reviewed file list."""
 
 import hashlib
 import json
+import sys
 import tomllib
 import zipfile
 from pathlib import Path
@@ -17,14 +18,27 @@ def package(root=ROOT):
         "mcp_servers": {"chipdocs": {"url": endpoint, "required": False}}
     } or alternate != {"mcpServers": {"chipdocs": {"type": "http", "url": endpoint}}}:
         raise ValueError("Package from a clean checkout without personal MCP settings")
+    sys.path.insert(0, str(ROOT))
+    from fpoc.vendor import BUNDLE, NOTICES, verify_bundle
+
+    verify_bundle(root)
     meta = tomllib.loads((root / "pyproject.toml").read_text("utf8"))
     version = meta["project"]["version"]
     names = (root / "tools/package-files.txt").read_text("utf8").splitlines()
+    required = {
+        "AGENTS.md",
+        "install.py",
+        "NXP-NOTICE.md",
+        BUNDLE.as_posix(),
+        *(f"vendor/{item}" for item in NOTICES),
+    }
+    if missing := required.difference(names):
+        raise ValueError(f"Incomplete distribution: {sorted(missing)}")
     if len(names) != len(set(names)):
         raise ValueError("Duplicate package entry")
     dist = root / "dist"
     dist.mkdir(exist_ok=True)
-    target = dist / f"FPOC-Codex-{version}.zip"
+    target = dist / f"FPOC-Workbench-{version}.zip"
     temp = target.with_suffix(".tmp")
     with zipfile.ZipFile(temp, "w") as archive:
         for name in sorted(names):
@@ -38,7 +52,7 @@ def package(root=ROOT):
                 & {".fpoc", ".local", ".venv", ".git", "output", "dist", "briefs", "__pycache__"}
             ):
                 raise ValueError(f"Unexpected package file {name!r}")
-            entry = zipfile.ZipInfo("codex/" + name)
+            entry = zipfile.ZipInfo("FPOC-Workbench/" + name)
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)

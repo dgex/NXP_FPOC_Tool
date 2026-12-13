@@ -1,23 +1,24 @@
 # NXP FPOC Tool
 
-Fast proof-of-concept firmware for field application engineers working with MCX and i.MX RT MCUs. Start from a matching MCUXpresso SDK example, check board assumptions, then adapt and build locally.
+Develop MCX and i.MX RT proof-of-concept firmware from a matching MCUXpresso SDK example. The portable FPOC Workbench uses one shared CLI and five skills across coding agents.
 
-## Choose your workspace
+> **NXP software notice.** This repository and the workbench release include NXP Board Migrator 1.0.0 in source form. Before downloading, read the [NXP license](codex/vendor/LICENSE.txt), [AI addendum](codex/vendor/LICENSE_ADDENDUM.txt) and [notice](codex/NXP-NOTICE.md). By receiving or using the NXP software you enter into that agreement with NXP. Proceed only for authorized systems and if you accept the terms.
 
-| Edition | Getting started |
+## Get the portable workbench
+
+[Download FPOC-Workbench-0.6.0.zip](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.6.0/FPOC-Workbench-0.6.0.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.6.0) · [Agent setup](codex/docs/CLIENTS.md) · [Architecture and tutorial](codex/README.md)
+
+1. Extract the ZIP and open **FPOC-Workbench/** in the approved client. The complete Board Migrator source, software inventory and notices are included. Keep the nested archive intact.
+2. With Python 3.11+ and uv installed, preview setup with `python -B install.py`. See the [installer guide](codex/docs/INSTALL.md) to reuse an SDK or download the MCX and RT SDK subset.
+3. Ask your agent to read AGENTS.md and use fpoc-installer. For the first firmware example follow the [UART tutorial](codex/README.md#build-your-first-firmware).
+
+GitHub Copilot and Codex can use the shared project skills. Vero Coder and other agents can use the portable project instructions or custom skills export. Claude Code and Gemini CLI have workspace instruction files. The optional MCP integrations depend on the host. SDKs, build tools and Python dependencies are installed separately as needed.
+
+## Source directories
+
+| Directory | Purpose |
 | --- | --- |
-| **Codex** | [Download the standalone ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/codex-v0.5.0/FPOC-Codex-0.5.0.zip) · [Architecture and tutorial](codex/README.md) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/codex-v0.5.0) |
-| **Claude** | [FPOC Forge: overview, install and use](claude/README.md) · [Architecture](claude/docs/ARCHITECTURE.md) · install with `python claude/install.py` (Claude Code) or `--copilot` |
+| [codex/](codex/README.md) | Portable FPOC Workbench. The original directory name is retained for existing checkouts. Open this folder if using Git. |
+| [claude/](claude/README.md) | Independent FPOC Forge implementation with its own [architecture](claude/docs/ARCHITECTURE.md) and installer. |
 
-Sign in to GitHub with an account that has repository access. Extract the ZIP and open **`codex/`** as the workspace. If you cloned this repository, open the same subfolder directly. Keep each edition's agent settings and project files in its own directory.
-
-With [uv](https://docs.astral.sh/uv/getting-started/installation/) available, run the following inside `codex/` to test the Codex CLI and workspace configuration without an SDK or a board.
-
-```sh
-uv sync --locked
-uv run --locked pytest -q tests/test_cli.py
-```
-
-For guided setup, use **`$fpoc-installer`** in Codex or [preview the Board Migrator installer workflow](codex/docs/INSTALL.md) with `python -B -m fpoc.installer`. Follow the [first firmware build](codex/README.md#build-your-first-firmware) for a complete UART example.
-
-This independent workbench uses each engineer's own SDK and optional NXP tools. Keep licensed downloads, customer material, credentials and build outputs out of this repository.
+Keep project settings, customer data, credentials, board backups and firmware output private.

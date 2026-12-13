@@ -27,6 +27,12 @@ The RT1170 debug image contained absolute SDK filenames in assertion strings. Th
 
 The tests cover Windows installer selection and simulated component results, J-Link path discovery, settings preservation and backups, source tampering, and exclusion of personal MCP settings from release packages. Windows system installation, active MCP connections, administrator dialogs and OAuth were not exercised. No board was programmed during installer validation.
 
+## Portable workbench 0.6.0
+
+A clean Linux extraction was tested with an empty home directory, no external Board Migrator archive, a prepared dependency cache, SDK 26.09.00 and Arm GNU 16.2.0. Setup ran with networking disabled. The bundled data returned 379 device records, 39 board profiles and ball A1 for FRDM-MCXN947 P1_8. All 78 tests passed. Both checked applications compiled and the RT1170 binary matched the original hardware-tested image with the same SDK path.
+
+GitHub Copilot CLI 1.0.125 listed all five enabled project skills from the extracted folder. The Vero profile was tested by exporting instructions and five SKILL.md files to temporary paths. Native Vero Coder discovery was not validated. Client profile checks do not establish authenticated sessions or live MCP operation.
+
 ## Repeat checks
 
 ```sh

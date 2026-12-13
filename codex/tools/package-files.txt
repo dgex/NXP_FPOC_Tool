@@ -9,9 +9,16 @@
 .agents/skills/nxp-fpoc/SKILL.md
 .agents/skills/nxp-fpoc/agents/openai.yaml
 .codex/config.toml
+.gitattributes
+.github/copilot-instructions.md
 .gitignore
 .mcp.json
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+NXP-NOTICE.md
 README.md
+docs/CLIENTS.md
 docs/BENCH.md
 docs/INSTALL.md
 docs/NXP.md
@@ -29,6 +36,7 @@ examples/rt1170-display.json
 examples/uart-pair.json
 fpoc/__init__.py
 fpoc/_vendor.py
+fpoc/agents.py
 fpoc/board.py
 fpoc/build.py
 fpoc/catalog.py
@@ -47,7 +55,9 @@ fpoc/starter/Kconfig
 fpoc/starter/main.c
 fpoc/starter/prj.conf
 fpoc/vendor.py
+install.py
 pyproject.toml
+tests/test_agents.py
 tests/test_board.py
 tests/test_card.c
 tests/test_cli.py
@@ -58,3 +68,7 @@ tests/test_workflow.py
 tools/package-files.txt
 tools/package.py
 uv.lock
+vendor/Board-Migrator-1.0.0.zip
+vendor/LICENSE.txt
+vendor/LICENSE_ADDENDUM.txt
+vendor/SBOM-board-migrator.spdx.json

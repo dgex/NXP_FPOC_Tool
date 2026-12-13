@@ -4,15 +4,15 @@ Start from an exact SDK board and core. The SDK supplies the reference applicati
 
 ## Register the local tools
 
-Use your own authorized copy of Board Migrator 1.0.0 and review its LICENSE.txt and LICENSE_ADDENDUM.txt. Use the [NXP download page](https://www.nxp.com/webapp/Download?colCode=Board-Migrator-1.0.0) and [MCUXpresso Config Tools](https://www.nxp.com/design/design-center/software/development-software/mcuxpresso-software-and-tools-/mcuxpresso-config-tools-pins-clocks-and-peripherals%3AMCUXpresso-Config-Tools). For SDK setup see [the local installation guide](SETUP.md).
+Board Migrator 1.0.0 is included under the [NXP license and AI addendum](../NXP-NOTICE.md). The workbench verifies the bundled source and loads the requested utilities automatically. Install [MCUXpresso Config Tools](https://www.nxp.com/design/design-center/software/development-software/mcuxpresso-software-and-tools-/mcuxpresso-config-tools-pins-clocks-and-peripherals%3AMCUXpresso-Config-Tools) separately for fresh exports. For SDK setup see [the installer guide](INSTALL.md).
 
 ```sh
-uv run --locked fpoc nxp --archive /path/to/Board-Migrator-1.0.0.zip
+uv run --locked fpoc nxp
 uv run --locked fpoc nxp --tools /path/to/MCUX_CFG_26.12
 uv run --locked fpoc doctor
 ```
 
-The second path is the directory containing bin/tools or bin/tools.exe. If the NXP locator finds it automatically, omit the second command. Settings stay in ignored .fpoc/nxp.json. FPOC_NXP_ZIP and MCUX_CONFIG_TOOLS_PATH take precedence. MCUX_CONFIG_MCU_DATA_DIR can point to an existing device data folder. Config Tools may download device data on first use.
+The Config Tools path is the directory containing bin/tools or bin/tools.exe. If the NXP locator finds it automatically, omit the second command. Settings stay in ignored .fpoc/nxp.json. FPOC_NXP_ZIP and MCUX_CONFIG_TOOLS_PATH take precedence. MCUX_CONFIG_MCU_DATA_DIR can point to an existing device data folder. Config Tools may download device data on first use.
 
 ### Working offline
 
@@ -64,6 +64,6 @@ Skip init for an existing project. The generator uses NXP's gen_config.py and a 
 
 ## ChipDocs
 
-The optional chipdocs entry in .codex/config.toml and .mcp.json uses the [official NXP OAuth service](https://community.nxp.com/t5/Agentic-AI-Development/Getting-Started-MCP-Server-for-Documentation/ta-p/2415278/jump-to/first-unread-message). In a trusted workbench terminal run `codex mcp login chipdocs`, sign in to your authorized account, check `codex mcp list` and reload the client. Each user authenticates individually. Never save tokens in this repository.
+The optional chipdocs entry in .codex/config.toml and .mcp.json uses the [official NXP OAuth service](https://community.nxp.com/t5/Agentic-AI-Development/Getting-Started-MCP-Server-for-Documentation/ta-p/2415278/jump-to/first-unread-message). Use your client’s authentication flow. For Codex, in a trusted workbench terminal run `codex mcp login chipdocs`, sign in to your authorized account, check `codex mcp list` and reload the client. Each user authenticates individually. Never save tokens in this repository.
 
 Have the agent discover read-only ChipDocs tools and request the specific pad mux, clock source or device limit for the exact public part. Record the returned document name, revision, page and unresolved conflicts in local project notes. Do not send customer documents, code, board drawings or project identifiers. ChipDocs is queried by the agent. Local checks make no ChipDocs requests. Without access the integration must report that source as unverified.

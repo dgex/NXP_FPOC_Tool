@@ -13,14 +13,13 @@ import tomllib
 import zipfile
 from pathlib import Path
 
-from . import environment
-from .vendor import ROOT, verified
+from . import agents, environment
+from .vendor import BUNDLE, ROOT, SOURCE, verified, verify_bundle
 
 WIN = os.name == "nt"
 BIN = "Scripts" if WIN else "bin"
 PY = "python.exe" if WIN else "python"
 WEST = "west.exe" if WIN else "west"
-SOURCE = "Board-Migrator-1.0.0.zip"
 SKILL = "board-migrator-installer/"
 DIGESTS = {
     "SKILL.md": "f87f6dd949ceee1706176e12860c0f43bb765362dbcbe2bb1bf223775a724737",
@@ -66,14 +65,19 @@ def source_files(source):
 def locate_source(path):
     if path:
         return path.expanduser().resolve()
-    saved = os.getenv("FPOC_NXP_ZIP") or read_json(Path(".fpoc/nxp.json")).get("archive")
+    if os.getenv("FPOC_NXP_ZIP"):
+        return Path(os.environ["FPOC_NXP_ZIP"]).expanduser().resolve()
+    if BUNDLE.is_file():
+        verify_bundle(Path.cwd())
+        return BUNDLE.resolve()
+    saved = read_json(Path(".fpoc/nxp.json")).get("archive")
     if saved and Path(saved).is_file():
         return Path(saved).resolve()
     downloads = Path.home() / "Downloads"
     for item in (downloads / SOURCE, downloads / "board-migrator-1.0.0"):
         if item.exists():
             return item
-    raise ValueError(f"Supply --source PATH to your authorized {SOURCE} or extracted folder")
+    raise ValueError("Missing bundled Board Migrator source. Extract the complete workbench ZIP")
 
 
 def run(args, **kwargs):
@@ -250,18 +254,49 @@ def configure_mcp(entry=None):
         return
     updated = before + additions.encode("utf8")
     tomllib.loads(updated.decode("utf8"))
+    update_settings(path, before, updated)
+
+
+def update_settings(path, before, updated):
     path.parent.mkdir(exist_ok=True)
     if before:
         Path(".fpoc").mkdir(exist_ok=True)
         with tempfile.NamedTemporaryFile(
-            dir=".fpoc", prefix="codex-", suffix=".bak", delete=False
+            dir=".fpoc", prefix="agent-", suffix=".bak", delete=False
         ) as backup:
             backup.write(before)
             print("Settings backup:", backup.name)
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
         tmp.write(updated)
     Path(tmp.name).replace(path)
-    print("Updated project .codex/config.toml. Reload Codex. Keep machine paths private.")
+    print(f"Updated {path}. Reload your agent. Keep machine paths private.")
+
+
+def configure_json(entry=None):
+    """Update the project MCP JSON used by compatible clients."""
+    path = Path(".mcp.json")
+    if path.is_symlink():
+        raise ValueError("Refusing linked agent settings")
+    before = path.read_bytes() if path.exists() else b""
+    config = json.loads(before) if before else {}
+    if not isinstance(config, dict) or not isinstance(config.get("mcpServers", {}), dict):
+        raise ValueError("Invalid .mcp.json structure")  # noqa: TRY004 - file validation
+    servers = config.setdefault("mcpServers", {})
+    wanted = {"chipdocs": {"type": "http", "url": CHIPDOCS}}
+    if entry:
+        wanted["jlink"] = {"type": "stdio", **{k: v for k, v in entry.items() if k != "required"}}
+    changed = False
+    for name, fields in wanted.items():
+        if name in servers:
+            if not isinstance(servers[name], dict) or any(
+                servers[name].get(k) != v for k, v in fields.items()
+            ):
+                raise ValueError(f"Existing {name} settings differ. Review {path} manually")
+        else:
+            servers[name] = fields
+            changed = True
+    if changed:
+        update_settings(path, before, (json.dumps(config, indent=2) + "\n").encode("utf8"))
 
 
 def executable(directory, name):
@@ -382,14 +417,29 @@ def print_plan(report, sdk, west, arm, windows, options):
     else:
         print("  NXP system installation is Windows only. See docs/INSTALL.md for downloads.")
     print(
-        "  Workspace actions: sync locked dependencies, register ZIP if available, index selected SDK."
+        "  Workspace actions: sync locked dependencies, register bundled NXP data, index selected SDK."
     )
     if options.configure_jlink:
-        print("  Add verified J-Link launch settings to .codex/config.toml if missing.")
+        target = ".codex/config.toml" if options.agent == "codex" else ".mcp.json"
+        print(f"  Add verified J-Link launch settings to {target} if missing.")
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--agent", choices=agents.PROFILES, default="generic", help="Workspace client profile"
+    )
+    parser.add_argument(
+        "--agent-only",
+        action="store_true",
+        help="Check or export agent instructions without SDK setup",
+    )
+    parser.add_argument(
+        "--skills-dir", type=Path, help="Optional external directory to receive the five skills"
+    )
+    parser.add_argument(
+        "--instructions-file", type=Path, help="Optional portable Markdown instructions file"
+    )
     parser.add_argument("--source", type=Path, help="Board Migrator 1.0.0 ZIP or extracted root")
     parser.add_argument(
         "--guide", help="Read verified NXP guidance: skill, rules, 1, 2.1 through 2.8, 3 or 4"
@@ -414,6 +464,27 @@ def main(argv=None):
     for option in ("--west-bin", "--armgcc", "--tools"):
         parser.add_argument(option, type=Path)
     args = parser.parse_args(argv)
+    if args.agent_only and any(
+        (
+            args.guide,
+            args.source,
+            args.windows_tools,
+            args.fetch_sdk,
+            args.sdk,
+            args.west_bin,
+            args.armgcc,
+            args.tools,
+            args.configure_jlink,
+        )
+    ):
+        parser.error("--agent-only supports only agent selection, exports and --apply")
+    print(
+        "Includes NXP Board Migrator 1.0.0 under the NXP license and AI addendum. See NXP-NOTICE.md.",
+        file=sys.stderr,
+    )
+    if args.agent_only:
+        agents.prepare(args.agent, args.skills_dir, args.instructions_file, apply=args.apply)
+        return 0
     source = locate_source(args.source)
     files = source_files(source)
     if args.guide:
@@ -428,8 +499,9 @@ def main(argv=None):
                 raise ValueError("Unknown guide section")
             print(matches[0])
         return 0
+    agents.prepare(args.agent, args.skills_dir, args.instructions_file)
     if not Path("tools/package-files.txt").is_file():
-        raise ValueError("Run from the Codex workbench directory")
+        raise ValueError("Run from the FPOC workbench directory")
     if any(Path(d).is_symlink() for d in (".local", ".fpoc", ".venv")):
         raise ValueError("Setup requires local workspace directories")
     if args.windows_tools and not WIN:
@@ -480,6 +552,8 @@ def main(argv=None):
     if not args.apply:
         print("Preview only. Repeat approved options with --apply to proceed.")
         return 0
+    if args.skills_dir or args.instructions_file:
+        agents.prepare(args.agent, args.skills_dir, args.instructions_file, apply=True)
     print("  Source:", source, flush=True)
     for action in actions:
         print("Installing", action, flush=True)
@@ -526,7 +600,13 @@ def main(argv=None):
         configure_sdk(sdk, west, arm)
     run(["uv", "run", "--locked", "fpoc", "doctor"])
     final = probe(files)
-    configure_mcp(jlink_entry(final) if args.configure_jlink else None)
+    if args.configure_jlink:
+        configure = configure_mcp if args.agent == "codex" else configure_json
+        configure(jlink_entry(final))
+    elif args.agent == "codex":
+        configure_mcp()
+    elif args.agent in ("copilot", "claude"):
+        configure_json()
     print("Outstanding NXP checks:", ", ".join(final["build"] + final["missing"]) or "none")
     print("Verify MCP availability in the client. ChipDocs sign-in is personal.")
     if (
@@ -540,9 +620,13 @@ def main(argv=None):
     return 0
 
 
-if __name__ == "__main__":
+def entrypoint():
     try:
         raise SystemExit(main())
     except (OSError, KeyError, ValueError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
         print(f"Setup stopped: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
+
+
+if __name__ == "__main__":
+    entrypoint()

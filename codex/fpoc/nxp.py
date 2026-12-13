@@ -1,4 +1,4 @@
-"""Local adapter for an individually supplied Board Migrator release."""
+"""Local adapter for the bundled Board Migrator source release."""
 
 import hashlib
 import json
@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 from .catalog import inside
-from .vendor import ROOT, verified
+from .vendor import BUNDLE, ROOT, verified
 
 CACHE = Path(".fpoc")
 SETTINGS = CACHE / "nxp.json"
@@ -19,6 +19,8 @@ FILES = ("pin_mux.c", "pin_mux.h", "clock_config.c", "clock_config.h")
 
 def settings():
     cfg = json.loads(SETTINGS.read_text("utf8")) if SETTINGS.is_file() else {}
+    if BUNDLE.is_file() and not (cfg.get("archive") and Path(cfg["archive"]).is_file()):
+        cfg["archive"] = str(BUNDLE.resolve())
     for key, env in (("archive", "FPOC_NXP_ZIP"), ("tools", "MCUX_CONFIG_TOOLS_PATH")):
         if os.getenv(env):
             cfg[key] = os.environ[env]
@@ -32,7 +34,7 @@ def setup(archive, tools):
     if tools:
         cfg["tools"] = str(tools.resolve())
     if not cfg.get("archive"):
-        raise ValueError("Supply --archive PATH to the NXP Board-Migrator-1.0.0.zip")
+        raise ValueError("Missing bundled Board Migrator source. Extract the complete FPOC ZIP")
     with verified(cfg["archive"]) as z:
         counts = {
             kind: sum(f"/data/{kind}/" in n and n.endswith(".json") for n in z.namelist())
@@ -40,14 +42,17 @@ def setup(archive, tools):
         }
     CACHE.mkdir(exist_ok=True)
     if archive or tools:
-        SETTINGS.write_text(json.dumps(cfg, indent=2), "utf8")
+        saved = cfg.copy()
+        if Path(cfg["archive"]).resolve() == BUNDLE.resolve():
+            saved.pop("archive")
+        SETTINGS.write_text(json.dumps(saved, indent=2), "utf8")
     return {**counts, **invoke("doctor", {})}
 
 
 def invoke(action, payload):
     cfg = settings()
     if "archive" not in cfg:
-        raise ValueError("Configure the local NXP archive using fpoc nxp --archive PATH")
+        raise ValueError("Missing bundled Board Migrator source. Extract the complete FPOC ZIP")
     with verified(cfg["archive"]) as z, tempfile.TemporaryDirectory() as tmp:
         scripts = ROOT + "pin-clock-config/scripts/"
         tables = ROOT + "board-migrator/scripts/inputs_"
@@ -103,7 +108,7 @@ def device_pin(board_name, pad):
         raise ValueError("Use the board name and a single pad name")
     cfg = settings()
     if not cfg.get("archive"):
-        raise ValueError("Configure Board Migrator with fpoc nxp --archive PATH")
+        raise ValueError("Missing bundled Board Migrator source. Extract the complete FPOC ZIP")
     with verified(cfg["archive"]) as z:
         data = ROOT + "pin-clock-config/scripts/data/"
         try:
@@ -256,7 +261,9 @@ def inspect(sdk, t, info, pins):
     plan = t.nxp
     if not settings().get("archive"):
         if plan:
-            raise ValueError("This plan requires fpoc nxp --archive PATH")
+            raise ValueError(
+                "This plan requires the bundled Board Migrator source. Extract the complete FPOC ZIP"
+            )
         return None
     if not info.get("board_name"):
         raise ValueError("Cannot bind NXP database to unknown board.h")

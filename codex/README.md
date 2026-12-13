@@ -1,16 +1,29 @@
-# FPOC Workbench for Codex
+# FPOC Workbench for MCX and i.MX RT
 
-**Build a first working MCX or i.MX RT application from an MCUXpresso SDK example.** The workbench helps a field application engineer select a matching board port, check its pin mux and clock assumptions, modify firmware and reproduce the build. A working UART example and a tested RT1170 display project are included.
+[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.6.0/FPOC-Workbench-0.6.0.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.6.0) · [Agent setup](docs/CLIENTS.md) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring)
 
-[Download v0.5.0](https://github.com/dgex/NXP_FPOC_Tool/releases/download/codex-v0.5.0/FPOC-Codex-0.5.0.zip) · [Release and checksum](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/codex-v0.5.0) · [Architecture](#architecture) · [Pin and clock checks](#check-pins-clocks-and-wiring) · [Troubleshooting](#troubleshooting)
+**One ZIP includes the FPOC CLI, five skills and NXP Board Migrator 1.0.0.** Extract it once. The workbench reads the included Board Migrator source directly. No second Board Migrator download or extraction is needed.
 
-## Automatic setup with Board Migrator
+> **NXP license notice.** The included NXP software is provided under the [NXP Online Code Hosting Software License Agreement](vendor/LICENSE.txt) and [AI Addendum](vendor/LICENSE_ADDENDUM.txt). By receiving or using the software you enter into that agreement with NXP. Read [the notice](NXP-NOTICE.md) and both documents before proceeding. Use only for authorized systems.
 
-With Python 3.11+, uv and your authorized [Board Migrator 1.0.0 ZIP](https://www.nxp.com/webapp/Download?colCode=Board-Migrator-1.0.0) in Downloads, open the extracted `codex/` folder and send this request to Codex.
+Field application engineers can select an MCUXpresso SDK example, check the target's pins and clocks, adapt the firmware and reproduce a local build. The same workflow runs from a terminal or a coding assistant with file access. SDKs, build tools and Python dependencies are separate from the ZIP. First setup may need network access.
 
-> $fpoc-installer Check this machine, reuse my installed tools and set up MCX and i.MX RT development after I approve the plan.
+## Quick start
 
-For a read-only preview, run `python -B -m fpoc.installer`. The [installer guide](docs/INSTALL.md) covers Windows software installation, downloading a fresh SDK, configuring an existing SDK, and connecting the three Board Migrator MCP integrations. Linux and macOS support workspace setup and system-tool diagnostics. Sign-in and license prompts remain with you.
+1. Open **FPOC-Workbench/** in your approved agent or terminal. Use the folder with install.py and pyproject.toml. In a Git checkout this folder retains its original name, `codex/`.
+2. Have Python 3.11+ and [uv](https://docs.astral.sh/uv/getting-started/installation/) available. Run `python -B install.py` to preview setup.
+3. Choose [GitHub Copilot, Vero Coder, Codex, Claude Code, Gemini CLI or another agent](docs/CLIENTS.md). You can also use the CLI alone.
+4. Review [setup options](docs/INSTALL.md) and approve the changes you need. For example, to use an existing SDK with GitHub Copilot, substitute your own west workspace below.
+
+```sh
+python -B install.py --agent copilot --sdk "/path/to/sdk" --apply
+uv run --locked fpoc nxp
+uv run --locked fpoc pin FRDM-MCXN947 P1_8
+```
+
+You can also start with this prompt.
+
+> Read AGENTS.md and use fpoc-installer to check my machine. Show me what needs installation, then set up MCX and i.MX RT development after approval. Use the bundled board and device data.
 
 ## Choose a starting point
 
@@ -18,20 +31,16 @@ For a read-only preview, run `python -B -m fpoc.installer`. The [installer guide
 | --- | --- | --- |
 | Try the CLI | uv, Python 3.11 or newer, dependency access | [Smoke test](#install-and-test-the-workbench) |
 | Build the MCXN947 UART example | MCUXpresso SDK, west, CMake, Ninja, Git and Arm GNU | [First build](#build-your-first-firmware) |
-| Start your own project | A working SDK installation and the intended behavior | [Codex prompts](#work-with-codex) or [project brief](#describe-a-new-project) |
-| Check exact package balls and clocks | Your authorized Board Migrator 1.0.0 ZIP | [NXP checks](#check-pins-clocks-and-wiring) |
+| Start your own project | A working SDK installation and the intended behavior | [Agent prompts](#work-with-an-agent) or [project brief](#describe-a-new-project) |
+| Check exact package balls and clocks | Included Board Migrator data | [NXP checks](#check-pins-clocks-and-wiring) |
 | Generate candidate pin and clock files | Config Tools with the correct device and board data | [Code generation](#generate-and-review-configuration-files) |
 | Drive a 720 × 1280 display | RT1170 EVKB, M7, RK055MHD091 and suitable board power | [Display pilot](#run-the-rt1170-display-example) |
 
-The command line works independently of Codex. Firmware builds run locally. No board connection is needed until you decide to test on hardware.
+The command line works independently of the agent. Firmware builds run locally. No board connection is needed until you decide to test on hardware.
 
 ## Install and test the workbench
 
-**Upgrading from v0.3.0?** Extract into a fresh folder and reopen Codex. The two workbench MCP servers were removed in v0.4.0. If you also registered them manually in a client, remove those old entries there. Current skills call the CLI directly.
-
-1. Sign in to GitHub using an account with repository access. Download the **FPOC-Codex-0.5.0.zip** release asset and extract it to a writable directory. Alternatively, clone the repository and enter `NXP_FPOC_Tool/codex`.
-2. Open **the folder containing this README, pyproject.toml and uv.lock** as the Codex workspace. Confirm that the hidden `.agents/` and `.codex/` directories survived extraction. Run every command below from this folder.
-3. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) through your approved software channel. Use Python 3.11 or newer. The first sync needs access to a package index or a prepared cache. Review the source and project settings before trusting the workspace.
+For a smoke test without a firmware SDK or board, use the following commands from the extracted workspace. Keep all hidden folders and the vendor directory in place.
 
 ```sh
 uv sync --locked
@@ -94,21 +103,21 @@ uv run --locked fpoc status mcx-uart
 
 To change the application, edit the generated source, run build again, then check status. When returning to a project, start with status. The workbench refuses to initialize an existing project a second time.
 
-## Work with Codex
+## Work with an agent
 
-Open the extracted workspace in an approved Codex client and enable its trusted project settings. Ask Codex to run `uv run --locked fpoc doctor` and `uv run --locked fpoc find frdmmcxn947 "lpuart polling" --limit 2`. See [the connection guide](docs/SETUP.md) for optional Board Migrator integrations. These prompts work as starting points.
+Open the extracted workspace and ask your agent to read AGENTS.md. Check the [client guide](docs/CLIENTS.md) if the skills do not appear. These prompts work without a vendor-specific slash command.
 
 **Create a project**
 
-> $nxp-fpoc Create a new project called uart-demo for FRDM-MCXN947 core 0 with SDK 26.09.00. Echo received characters on the MCU-Link VCOM. Start with the polling example. Check console ownership, package, pins and clock source. Build locally and show the ELF path and open hardware questions. Leave the board unprogrammed.
+> Use the nxp-fpoc skill. Create a new project called uart-demo for FRDM-MCXN947 core 0 with SDK 26.09.00. Echo received characters on the MCU-Link VCOM. Start with the polling example. Check console ownership, package, pins and clock source. Build locally and show the ELF path and open hardware questions. Leave the board unprogrammed.
 
 **Adapt a working application**
 
-> $nxp-fpoc Resume uart-demo. Keep the current pins and baud rate. Buffer a line of up to 64 bytes and echo it on carriage return. Handle overflow without writing beyond the buffer. Build the result and explain how to exercise the boundary case.
+> Use the nxp-fpoc skill. Resume uart-demo. Keep the current pins and baud rate. Buffer a line of up to 64 bytes and echo it on carriage return. Handle overflow without writing beyond the buffer. Build the result and explain how to exercise the boundary case.
 
 **Investigate a proposed route**
 
-> $fpoc-fit Check whether P1_16 and P1_17 are suitable for my FRDM-MCXN947 application. Use the registered package database and revision C schematic. Inspect U6 and R55/R56, flag missing population evidence and leave the route unresolved if the drawing alone cannot confirm it.
+> Use the fpoc-fit skill. Check whether P1_16 and P1_17 are suitable for my FRDM-MCXN947 application. Use the registered package database and revision C schematic. Inspect U6 and R55/R56, flag missing population evidence and leave the route unresolved if the drawing alone cannot confirm it.
 
 Keep the exact board variant, core, SDK release, attached hardware and intended observable behavior in the request. Explicitly state whether programming is authorized. A build request alone leaves hardware unchanged.
 
@@ -116,11 +125,12 @@ Keep the exact board variant, core, SDK release, attached hardware and intended 
 
 ```mermaid
 flowchart TD
-    FAE["FAE request"] --> CX["Codex + five workspace skills"]
+    FAE["FAE request"] --> CX["Coding agent + five shared skills"]
     CX --> SETUP["fpoc-installer + NXP installer checks"]
     CX -. "reference lookup" .-> CD["chipdocs"]
     CX -. "SDK and image discovery" .-> MX["mcuxpresso-tools"]
     CX -. "authorized debug" .-> JL["jlink"]
+    FAE --> CLI
     CX --> CLI["uv run --locked fpoc"]
     CLI --> CORE["Python modules"]
     CORE --> IDX["Local SDK index and board sources"]
@@ -218,8 +228,11 @@ Automatic import supports selected single-C-file BSD-3-Clause driver examples wi
 ### Workspace layout
 
 ```text
-codex/
-├── .agents/skills/        Five Codex skills and their descriptors
+FPOC-Workbench/
+├── AGENTS.md              Shared instructions
+├── install.py             Portable setup and agent export
+├── vendor/                Original NXP source, terms and inventory
+├── .agents/skills/        Five agent skills and their descriptors
 ├── .codex/config.toml     Optional ChipDocs endpoint for Codex
 ├── .mcp.json              ChipDocs endpoint for compatible clients
 ├── fpoc/                  Python commands, board checks and C starters
@@ -240,10 +253,10 @@ The last three top-level directories are local and ignored by Git. Back up proje
 
 ## Check pins, clocks and wiring
 
-The standard check compares SDK version, board support, package and asserted literal mux settings. For deeper validation, register your own authorized [Board Migrator download](https://www.nxp.com/webapp/Download?colCode=Board-Migrator-1.0.0). Keep the ZIP in its registered location.
+The standard check compares SDK version, board support, package and asserted literal mux settings. For deeper validation, the package discovers Board Migrator in vendor/ automatically.
 
 ```sh
-uv run --locked fpoc nxp --archive /path/to/Board-Migrator-1.0.0.zip
+uv run --locked fpoc nxp
 uv run --locked fpoc pin FRDM-MCXN947 P1_8
 uv run --locked fpoc check examples/mcx-checked.json
 uv run --locked fpoc check examples/rt1170-checked.json
@@ -322,7 +335,7 @@ The image is `output/rt1170-display/build/display.elf`. Follow the [hardware gui
 
 ## Maintenance and data handling
 
-Use an approved agent and only approved document roots. A client may forward local tool results to its model. Keep credentials, customer code, board files, probe identities and backups outside the distributed package. NXP software, device databases, schematics, proprietary SDK components and compilers are supplied separately by each user.
+Use an approved agent and only approved document roots. A client may forward local tool results to its model. Keep credentials, customer code, board files, probe identities and backups outside the distributed package. Board Migrator and its device database are included under the NXP terms. SDKs, compilers, Config Tools processor models, and customer schematics are provided separately.
 
 To upgrade, extract into a fresh directory, register local paths and check a copy of the active project before retiring the previous workspace. To test changes and rebuild the **workbench ZIP** from the reviewed file list, run the following from this directory.
 
@@ -332,6 +345,6 @@ uv run --locked ruff check fpoc tests tools
 uv run --locked python tools/package.py
 ```
 
-The builder writes a ZIP and SHA-256 file to `dist/`. Update [the file list](tools/package-files.txt) when adding distributable files. Tests requiring a registered Board Migrator archive and SDK skip when those inputs are unavailable. Optional serial validation and individual firmware handoff use [separate commands](docs/BENCH.md).
+The builder writes a ZIP and SHA-256 file to `dist/`. Update [the file list](tools/package-files.txt) when adding distributable files. SDK-specific tests skip when the SDK is unavailable. Preserve the NXP notice, agreement, addendum and software inventory with every copy. Optional serial validation and individual firmware handoff use [separate commands](docs/BENCH.md).
 
 The design draws on [NXP Board Migrator](https://community.nxp.com/t5/Agentic-AI-Development/Getting-Started-with-Board-Migrator-Port-Your-Firmware-to-an-NXP/ta-p/2434886/jump-to/first-unread-message) and the [FRDM-MCXN947 UART routing example](https://github.com/dgex/FPOC_Benchmark/blob/main/docs/UART_PIN_ROUTE.md). This is an independent FAE workbench.

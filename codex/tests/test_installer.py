@@ -54,6 +54,7 @@ def test_no_changes_during_preview(tmp_path, monkeypatch):
             monkeypatch.delenv(key)
     monkeypatch.setattr(os, "environ", os.environ.copy())
     monkeypatch.setattr(setup, "source_files", lambda p: {})
+    monkeypatch.setattr(setup.agents, "prepare", lambda *a: 0)
     monkeypatch.setattr(setup, "probe", lambda _: {"missing": [], "build": [], "agent": []})
     monkeypatch.setattr(setup, "run", lambda *a, **kw: pytest.fail("ran a mutating command"))
     before = list(tmp_path.rglob("*"))
