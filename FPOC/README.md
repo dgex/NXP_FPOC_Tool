@@ -10,27 +10,78 @@
 
 Field application engineers can select an MCUXpresso SDK example, check the target's pins and clocks, adapt the firmware and reproduce a local build. The same workflow runs from a terminal or a coding assistant with file access. SDKs, build tools and Python dependencies are separate from the ZIP. First setup may need network access.
 
-## Start with three messages
+## Install the ZIP and create a project
 
-Download the ZIP. Give its local path to your coding agent or extract it and open **FPOC-Workbench/**. Use an approved agent that can read files and run local commands. Send each message separately. You do not need to type terminal commands.
+1. Extract the named Workbench ZIP and open the folder containing `AGENTS.md` and `install.py` in your coding agent. [Release assets](https://github.com/dgex/NXP_FPOC_Tool/releases)
+2. Ask the agent to set up the five workspace skills using stage 1 of the first-time guide. [Skill setup](START-HERE.md#2-set-up-the-workspace-skills)
+3. Ask `fpoc-installer` to check the SDK and build tools. Review the plan and approve the setup you want. [Dependency setup](START-HERE.md#3-set-up-the-sdk-and-build-tools)
+4. Send the project creation prompt.
 
-**1. Install the skills**
+   > $nxp-fpoc Create a new project called RT1170-Display.
 
-> Install the FPOC skills from this package for this workspace. Follow START-HERE.md and verify the five skills. Stop before installing dependencies.
+5. Open the folder the agent returns. Add your schematics and device documents there, then ask `nxp-fpoc` to review them and start firmware. [First project walkthrough](START-HERE.md#4-create-a-project)
 
-**2. Prepare the computer**
+The agent runs the toolkit commands. Each project has its own workspace and can reuse the toolkit, SDK and build tools. [Agent compatibility](docs/CLIENTS.md) · [Manual setup and troubleshooting](docs/INSTALL.md)
 
-> Run fpoc-installer. Check my dependencies, reuse what is installed and install the missing build tools and SDK after I approve the plan. Verify setup.
+## Folder layout for multiple projects
 
-**3. Start the FPOC**
+This example keeps the extracted toolkit beside `Projects/` and groups reusable resources under `Shared/`. `FPOC-Template/` is the name used here for the extracted `FPOC-Workbench/` folder. The project skill creates named workspaces under `Projects/` by default. Set up `Shared/` yourself if you want this layout, then give the installer the SDK and tool paths. Point `FPOC_DOCS` at `Shared/Library/` to share selected references across projects.
 
-> $nxp-fpoc Create a new project called RT1170-Display.
+```text
+NXP-FPOC/
+├── Shared/
+│   ├── SDKs/
+│   │   ├── 26.09.00/
+│   │   └── 26.03.00/
+│   ├── Tools/
+│   └── Library/
+│       ├── Devices/
+│       ├── Boards/
+│       ├── Displays/
+│       └── Extensions/
+├── Projects/
+│   ├── RT1170-Display/
+│   ├── MCXN947-Motor-Control/
+│   └── RT595-Audio/
+└── FPOC-Template/
+```
 
-In the 0.11.0 source tree, the skill creates the workspace and returns a folder link. Ask it to review your documents and start firmware when ready. [Single-project guide](docs/WORKSPACES.md)
+### Inside a project workspace
 
-You may need to reload your client, approve a download, accept licenses or complete a sign-in. Python 3.11+ is needed for dependency setup. A missing uv can be installed privately in the workspace. Windows supports automated tool packages through MCUXpresso Installer. Linux and macOS system packages may need manual installation.
+Open `RT1170-Display/` as its own workspace in the coding agent. The skill creates `hardware/`, `documents/`, `build/`, `logs/`, and the project instructions during workspace creation. It adds `brief.json`, `sdk.json` and `firmware/<role>/` when it initializes firmware. In this example, `main` is the firmware role. `source/`, `board/` and `drivers/` show one way to organize that role as the application grows.
 
-[Start here](START-HERE.md) · [Agent compatibility](docs/CLIENTS.md) · [Manual setup and troubleshooting](docs/INSTALL.md)
+```text
+RT1170-Display/
+├── firmware/
+│   └── main/
+│       ├── source/
+│       ├── board/
+│       ├── drivers/
+│       └── CMakeLists.txt
+├── hardware/
+│   ├── board/
+│   ├── display/
+│   ├── extensions/
+│   └── wiring/
+├── documents/
+│   ├── reference-manual/
+│   ├── datasheets/
+│   ├── errata/
+│   └── application-notes/
+├── build/
+├── logs/
+├── PROJECT.md
+├── hardware.yaml
+├── AGENTS.md
+├── brief.json
+├── sdk.json
+├── run.py
+├── .fpoc/
+├── .agents/
+└── .gitignore
+```
+
+Keep project schematics and wiring in `hardware/` and device references in `documents/`. Record the exact revisions and connector mapping in `hardware.yaml`, and keep decisions and open questions in `PROJECT.md`. A successful build writes the ELF to `build/` and compiler output to `logs/`. [Project workspace guide](docs/WORKSPACES.md)
 
 ## FPOC workflow
 

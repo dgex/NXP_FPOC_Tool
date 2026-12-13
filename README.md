@@ -10,6 +10,12 @@ Develop MCX and i.MX RT proof-of-concept firmware from a matching MCUXpresso SDK
 
 The ZIP contains the firmware workflow and setup guides. See the [advanced walkthroughs](FPOC/docs/ADVANCED.md) and [bench guide](FPOC/docs/BENCH.md) on GitHub. Developer tests and packaging tools are in the [FPOC source tree](FPOC/).
 
+## First-time setup and project layout
+
+Follow the guide to extract the ZIP, set up the skills and create a project through chat. [First-time guide](FPOC/START-HERE.md)
+
+See how shared SDKs, tools and reference documents fit alongside the individual project workspaces. [Folder layout](FPOC/README.md#folder-layout-for-multiple-projects)
+
 ## Start with three messages
 
 Download the ZIP. Give its local path to your coding agent or extract it and open **FPOC-Workbench/**. Use an approved agent that can read files and run local commands. Send each message separately. You do not need to type terminal commands.

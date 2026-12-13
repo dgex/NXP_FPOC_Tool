@@ -1,26 +1,10 @@
 # Install FPOC Workbench 0.10.2 and build your first application
 
-## Start with three messages
+## Install with a coding agent
 
-Download the ZIP. Give its local path to your coding agent or extract it and open **FPOC-Workbench/**. Use an approved agent that can read files and run local commands. Send each message separately. You do not need to type terminal commands.
+Follow the [first-time guide](../START-HERE.md) for ZIP extraction, skill setup, dependency approval and project creation. The prompts there let the agent run setup and create the project for you.
 
-**1. Install the skills**
-
-> Install the FPOC skills from this package for this workspace. Follow START-HERE.md and verify the five skills. Stop before installing dependencies.
-
-**2. Prepare the computer**
-
-> Run fpoc-installer. Check my dependencies, reuse what is installed and install the missing build tools and SDK after I approve the plan. Verify setup.
-
-**3. Start the FPOC**
-
-> $nxp-fpoc Create a new project called RT1170-Display.
-
-In the 0.11.0 source tree, the skill creates the workspace and returns a folder link. Ask it to review your documents and start firmware when ready. [Single-project guide](WORKSPACES.md)
-
-You may need to reload your client, approve a download, accept licenses or complete a sign-in. Python 3.11+ is needed for dependency setup. A missing uv can be installed privately in the workspace. Windows supports automated tool packages through MCUXpresso Installer. Linux and macOS system packages may need manual installation.
-
-See [START-HERE.md](../START-HERE.md) for the instructions your agent follows. The rest of this guide is the manual alternative.
+## Manual installation
 
 Follow the manual steps 1–7 on a development computer. The first example builds an MCXN947 UART echo project. No board, probe, ChipDocs login or Config Tools installation is needed to compile that example. For the RT1170 display use the alternative in step 7.
 

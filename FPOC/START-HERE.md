@@ -1,32 +1,46 @@
-# Start FPOC in three messages
+# Install FPOC Workbench and create your first project
 
-Open the extracted **FPOC-Workbench** folder in your approved coding agent. If your agent can read local ZIP files, you can give it the download path in message 1 and let it extract the package. Use a local agent that can read files and run commands. Read the [NXP notice](NXP-NOTICE.md) before use.
+You need the FPOC Workbench ZIP and a local coding agent with access to your files and a terminal. The agent runs the setup and project commands for you.
 
-## 1. Install the skills
+## 1. Get the ZIP and open the toolkit
 
-> Install the FPOC skills from this package for this workspace. Follow START-HERE.md and verify the five skills. Stop before installing dependencies.
+1. Use the supplied `FPOC-Workbench-<version>.zip` or download the named Workbench ZIP from the release assets. GitHub also lists source archives. [FPOC releases](https://github.com/dgex/NXP_FPOC_Tool/releases)
+2. Extract the entire ZIP into a writable folder you plan to keep. Preserve hidden folders such as `.agents/` and `.verorules/` so the editor can discover the skills.
+3. In your coding agent, open the extracted **FPOC-Workbench** folder containing `AGENTS.md`, `install.py` and `pyproject.toml`. Review the included license and AI addendum before using the toolkit. [NXP notice](NXP-NOTICE.md)
 
-## 2. Prepare the computer
+## 2. Set up the workspace skills
 
-> Run fpoc-installer. Check my dependencies, reuse what is installed and install the missing build tools and SDK after I approve the plan. Verify setup.
+Send this message in the toolkit chat.
 
-## 3. Start the proof of concept
+> Install the five FPOC skills for this workspace. Follow stage 1 of START-HERE.md and stop before installing dependencies.
+
+The agent verifies `nxp-fpoc`, `fpoc-installer`, `fpoc-fit`, `fpoc-firmware` and `fpoc-debug`. Reload the workspace if your client asks. If the chat has no skill picker, use the skill name in plain language and ask the agent to read the skill from the toolkit. [Supported clients](docs/CLIENTS.md)
+
+## 3. Set up the SDK and build tools
+
+Send this message once for the shared toolkit.
+
+> Use fpoc-installer. Check my computer and show me what is already installed, what is missing and what you propose to download. Apply the setup I approve, then verify it.
+
+Review the plan before approving it. The skill can reuse an existing MCUXpresso west workspace and toolchain. If you need an SDK, it can propose downloading the MCX and i.MX RT subset. Tell it if you already have an SDK in another folder. Python 3.11 or newer is required for this stage. If Python or system tools are missing, the agent identifies which ones you need to install. Handle license, administrator and sign-in prompts in your own account. [Installer details](docs/INSTALL.md)
+
+## 4. Create a project
+
+From the toolkit chat, send the following message with your project name.
 
 > $nxp-fpoc Create a new project called RT1170-Display.
 
-The skill creates and verifies the workspace and returns a folder link. Open it and drop schematics into `hardware/` and manuals into `documents/`. To continue, ask the skill to review the hardware and start firmware. It will confirm the SDK and run the checks and build for you. [Single-project guide](docs/WORKSPACES.md)
+The skill creates the folder and returns a link. By default the folder is `Projects/RT1170-Display` beside the toolkit. Include a different parent folder in your message if you want to choose where it goes. Open the returned folder as its own workspace. You should see `PROJECT.md`, `hardware.yaml`, `hardware/` and `documents/`. You can stop here if you only wanted an empty project. [Single-project guide](docs/WORKSPACES.md)
 
-You can include your hardware in message 3. For example, ask for an M7 display test on MIMXRT1170-EVKB with RK055MHD091. A host may ask you to reload after installing skills. You handle license, administrator and sign-in prompts. [Installation details](docs/INSTALL.md) · [Agent profiles](docs/CLIENTS.md)
+## 5. Add hardware references and start firmware
 
-### Choose the SDK for each FPOC
+1. Put schematics under `hardware/board/`, `hardware/display/` and `hardware/extensions/`. Add cable or connector mappings under `hardware/wiring/`. Put local reference manuals, datasheets and errata under `documents/`. The agent can search these local files when ChipDocs is unavailable or lacks the device documentation.
+2. In the project chat, ask the skill to start firmware. Include the exact part and revision, the core if known, what is connected and what the demo should do.
 
-The agent asks which SDK release and workspace to use, even if setup found one. Choose a local workspace or visit [NXP SDK Builder](https://mcuxpresso.nxp.com/). Extract downloads first. IDE-only packages may lack west support. For a compatible checkout use [NXP's west manifests](https://github.com/nxp-mcuxpresso/mcuxsdk-manifests) or ask fpoc-installer for help.
+   > Use nxp-fpoc to start firmware for this project. Review my local documents, confirm the SDK release and workspace with me, check the wiring, then build the demo. Leave the board unprogrammed.
 
-Replace `"PATH"` in CLI examples with the selected west workspace or its mcuxsdk directory. Use the same `--sdk "PATH"` for check and init. The CLI validates the release, board, core and example before creating firmware. New projects share the selected read-only SDK. Each project records its absolute SDK path, release, west manifest digest and attachment ID in `sdk.json`. Keep the SDK accessible. The named commands and `output/NAME/` paths below apply to the legacy toolkit layout.
-
-Existing projects with `output/NAME/sdk/` continue using that snapshot. For a project with neither attachment, run `python run.py attach-sdk NAME --sdk "PATH"`. To reconnect a moved shared workspace or accept a reviewed manifest change, add `--replace` and rebuild. Reattachment invalidates prior builds and bench evidence. Use a new project for a different release. FPOC verifies the SDK release, West metadata and recorded board files. If a driver or other dependency changes in place under the same release, rebuild affected projects and repeat any required bench checks.
-
-Run `python run.py index --project NAME` before discovery, then add `--project NAME` to `find` and `cite sdk` to use the same SDK as the build. Refresh the index when switching SDKs.
+3. Confirm the SDK release and local workspace when asked, even if setup already detected one. A compatible SDK needs west support. An IDE-only ZIP may be missing the required files. [NXP SDK Builder](https://mcuxpresso.nxp.com/)
+4. After a successful build, look for the ELF under `build/` and the compiler log under `logs/`. The agent reports the build result and any hardware questions still open.
 
 ## Instructions for the agent
 
