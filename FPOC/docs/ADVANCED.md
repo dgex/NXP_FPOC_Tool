@@ -55,6 +55,61 @@ Inspect the proposed pin_mux.c/.h and clock_config.c/.h under `output/mcx-checke
 
 ChipDocs needs individual NXP authorization. Follow [ChipDocs setup](NXP.md#chipdocs) only when the connection is approved. Limit queries to the public part, signal or clock in question and record the document revision and page. Local checks run independently. An authenticated ChipDocs query was outside the offline validation run.
 
+## Bound and decode runtime debugging
+
+These helpers never touch the board. The agent reads registers and memory through the `jlink` MCP server and passes the values in. For older `output/NAME` projects add NAME after each subcommand.
+
+```sh
+uv run --locked fpoc budget start --milestone main
+uv run --locked fpoc budget flash --milestone main
+uv run --locked fpoc budget iteration --milestone main --pc 0x000012a4 --serial-tail "boot"
+uv run --locked fpoc fault --hfsr 0x40000000 --cfsr 0x00008200 --bfar 0x0 \
+  --stacked 0 0 0 0 0 0x1200 0x12a4 0x81000000 --elf build/main.elf
+uv run --locked fpoc clock addr
+uv run --locked fpoc clock compare --hex "80 D1 F0 08"
+uv run --locked fpoc svd
+```
+
+The budget stops after 5 failed rounds, 15 minutes from the first flash, or two rounds with the same PC and last console line. `budget summary` writes the record to `debug/`. The clock check needs a clock with `core: true` in the brief. It confirms what the firmware set, not the crystal. The SDK subset installed by FPOC has no `mcuxsdk/svd` folder. Fetch the `mcux-soc-svd` west project or place the SVD file in the project's `svd/` folder.
+
+## Gate code quality after each build
+
+`quality` runs three NXP Board Migrator checks on each `firmware/ROLE` against the current build. The build keeps `build/ROLE.compile_commands.json` for them.
+
+```sh
+uv run --locked fpoc build
+uv run --locked fpoc quality
+uv run --locked fpoc quality --only stubs --file main.c
+uv run --locked fpoc deviations list
+uv run --locked fpoc deviations approve D-001 --answer "Approved, keep it for the bring-up"
+uv run --locked fpoc guidelines
+```
+
+| Gate | Blocks | Waiver |
+| --- | --- | --- |
+| Stub scan | TODO, FIXME, XXX, HACK, stub or placeholder comments, empty function bodies, constant returns | `/* boardmig: allow-empty reason="..." */` |
+| Warning gate | Every compiler warning in a project file | An approved deviation whose file, line and flag match |
+| Registration | A project source file that is not in `compile_commands.json` | `/* boardmig: not-built reason="..." */` |
+
+FPOC passes the seeded originals (the SDK example source, the FPOC starter or the panel files) as the source project, with each seeded file marked `adapt`. A finding on an unchanged line or function of a seeded file is reported as inherited and does not block. Warnings in SDK files are counted separately.
+
+A deviation record in `deviations/ROLE/deviations.md` looks like this:
+
+```markdown
+## D-001
+- rule: 2.2 no unused variables
+- file: main.c
+- line: 72
+- flag: -Wunused-variable
+- rationale: placeholder kept for the sensor bring-up
+- risk: none, the variable is never read
+- milestone: main
+```
+
+`deviations approve` stores the answer with the record's current 12-character hash in `deviations/ROLE/approvals.jsonl`. Editing the record makes it unbound until it is approved again. Reports go to `checks/ROLE/`, which new workspaces ignore. Keep `deviations/` under version control.
+
+`guidelines` reads `.md` and `.txt` files under `guidelines/` in name order, plus any `--file`. The result and its sha256 show which rules applied.
+
 ## Run the RT1170 display example
 
 For MIMXRT1170-EVKB **M7** and **RK055MHD091**, use the display brief to build the portrait RGB565 test card. It uses the SDK LCDIFv2 example with FlexSPI NOR and SDRAM.

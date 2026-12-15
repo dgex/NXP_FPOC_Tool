@@ -53,6 +53,16 @@ python run.py documents ADAPTER A --pdf hardware/extensions/adapter.pdf
 python run.py trace BASE C LCD_RESET
 ```
 
+For manuals too large to read whole, build a page index once. It is kept under `.fpoc/inputs_index/` by file hash, so unchanged files are skipped. Rerun `library index` until `complete` is true. PDF pages without text are reported as needing OCR.
+
+```sh
+python run.py library index
+python run.py library query "LPUART4 baud" --top 5
+python run.py library outline 90818-MCXN947SH.pdf --grep LPUART
+python run.py library page 90818-MCXN947SH.pdf 7
+python run.py library cite 90818-MCXN947SH.pdf 7
+```
+
 Include the netlist and BOM in the same registration when available. Re-register changed inputs. The agent reviews each connector hop and records unresolved physical assumptions. See [routing checks](NXP.md#trace-the-physical-board).
 
 ## Reopen or move a project

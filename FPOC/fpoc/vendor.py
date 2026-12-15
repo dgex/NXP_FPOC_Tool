@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "vendor"
-INDEX_SHA = "7a381b1441b701b2d05716f5e3ba51fd6ba65593b42c8feaea5c658cf8209cac"
+INDEX_SHA = "f1f76943affb2418b7a4caa014a5b5405ffb1256760b09d1f14bcdc1d964de86"
 PINS = "pin-clock-config/"
 DATA = PINS + "data/"
 

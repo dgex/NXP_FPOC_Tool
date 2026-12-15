@@ -46,7 +46,7 @@ Three parts work together. Each has a clear job.
 
 | Who | What it does | Example |
 | --- | --- | --- |
-| **You** | Describe the demo, choose the SDK and EVK, approve installs and hardware access | "Show a test pattern on the RT1170 EVKB display" |
+| **You** | Describe the demo, choose the SDK and EVK, approve installs, the build plan and hardware access | "Show a test pattern on the RT1170 EVKB display" |
 | **The coding agent and the five skills** | Make the choices: which example to start from, what code to write, which check to run next | Picks the MIPI display example and adapts it |
 | **The FPOC command-line tool (CLI)** | Does the repeatable work the same way every time: setup checks, pin and clock checks, project creation, builds and build records | `check` reports a pin conflict with the file and line |
 
@@ -253,6 +253,8 @@ sequenceDiagram
     CLI->>SDK: Read examples and pin setup (read-only)
     Agent->>CLI: check the project brief
     CLI-->>Agent: Pass, or blocked with the file and line
+    Agent->>You: Build plan: board, pins, behavior and test
+    You->>Agent: Approve the plan, or ask for changes
     Agent->>CLI: init, then build
     CLI-->>Agent: ELF, log and build record
     Agent-->>You: Result, ELF path and open hardware questions
@@ -469,12 +471,20 @@ flowchart LR
 | `pin BOARD PAD` | Shows the package ball and signals for one pad |
 | `documents` / `trace` | Registers schematics, netlists and BOMs, then finds nets, parts and pages |
 | `cite` | Searches one document or SDK file |
+| `library index/status/query/outline/page/cite/check-citations` | Page-indexes project references in `.fpoc/`, then searches and reads them one page at a time and checks cited pages |
 | `check BRIEF` | Checks the brief against the SDK board port and NXP data before coding |
 | `init BRIEF --sdk PATH` | Records the SDK and copies the starting example into the project |
 | `build` | Compiles and records the ELF, log and build record |
 | `status` | Shows the firmware state and open issues |
 | `attach-sdk --sdk PATH` | Connects an SDK to an existing project (`--replace` for a moved SDK) |
 | `generate` | Stages a Config Tools candidate for review (never edits your code) |
+| `fault` | Decodes Cortex-M fault registers read through `jlink` and resolves the stacked PC and LR with `--elf` |
+| `budget start/flash/check/iteration/status/summary` | Limits each flash and debug loop (5 rounds, 15 minutes, no repeated signature), kept in `debug/` |
+| `clock addr` / `clock compare` | Finds `SystemCoreClock` in the ELF, then checks the value read from the board against the brief's `core: true` clock |
+| `svd` | Finds the SVD file for the `jlink` server's named register views |
+| `quality` | Runs the stub scan, compiler warning gate and build registration check on the current build, with reports in `checks/` |
+| `deviations list` / `deviations approve` | Lists guideline deviations in `deviations/ROLE/` and records the user's verbatim approval bound to each record's hash |
+| `guidelines` | Joins the NXP embedded C guideline with the project's `guidelines/` files into `checks/effective_guidelines.md` |
 | `schema` | Prints the project brief format |
 
 ### Smoke test
@@ -645,6 +655,8 @@ See [client setup](docs/SETUP.md#board-migrator-mcp-integrations) for details.
 | Seed | [seeds.py](fpoc/seeds.py) | Supported example layout, license marker and a separate application folder |
 | Compile | [build.py](fpoc/build.py) | Toolchain, board sources actually compiled, and hashes of reviewed headers and ELF |
 | Resume | [evidence.py](fpoc/evidence.py) | Latest recorded inputs, image identity and optional serial evidence |
+| Debug | [debug.py](fpoc/debug.py) | Fault decoding, the debug budget, the runtime core clock and the SVD lookup, from verified NXP scripts |
+| Quality | [quality.py](fpoc/quality.py) | Stubs, project warnings and unbuilt sources block; findings inherited from the seed do not; waivers need approved deviations |
 
 **Keeping the context small.** The CLI caches SDK metadata and keeps full compiler logs on disk. The agent looks up one pad or one function at a time and resumes from the brief and `status`, not from the whole SDK or conversation. This saves tokens. How much depends on the task and the agent.
 

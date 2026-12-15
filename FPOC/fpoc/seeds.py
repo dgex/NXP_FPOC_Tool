@@ -35,6 +35,32 @@ def supported(sdk, target):
     )
 
 
+def example_source(sdk, target):
+    """The SDK example folder, its CMake text, the source match and the single C source."""
+    ex = inside(sdk, "examples/" + target.seed)
+    cmake = inside(ex, "CMakeLists.txt").read_text("utf8")
+    pattern = (
+        r"mcux_add_source\(\s*BASE_PATH\s+\$\{SdkRootDirPath\}\s+SOURCES\s+examples/"
+        + re.escape(target.seed)
+        + r"/([A-Za-z0-9_-]+\.c)\s*\)"
+    )
+    source = re.search(pattern, cmake)
+    if not source or cmake.count("mcux_add_source(") != 1 or len(list(ex.glob("*.c"))) != 1:
+        raise ValueError("Unsupported SDK layout. Use the default starter and adapt manually.")
+    return ex, cmake, source, inside(ex, source[1])
+
+
+def origins(target, sdk):
+    """Project-relative C files of firmware/ROLE as seeded, mapped to their original bytes."""
+    if target.seed == "demo_apps/hello_world":
+        main = Path(__file__).with_name("starter") / "main.c"
+        return {"main.c": main.read_text("utf8").replace("ROLE_ID", target.role).encode()}
+    if target.profile:
+        panel = Path(__file__).with_name("panel")
+        return {name: (panel / name).read_bytes() for name in ("main.c", "pattern.h")}
+    return {"main.c": example_source(sdk, target)[3].read_bytes()}
+
+
 def seed(app, target, sdk):
     shutil.copytree(Path(__file__).with_name("starter"), app)
     main = app / "main.c"
@@ -46,17 +72,7 @@ def seed(app, target, sdk):
         main.write_text(main.read_text("utf8").replace("ROLE_ID", target.role), "utf8")
         return
     supported(sdk, target)
-    ex = inside(sdk, "examples/" + target.seed)
-    cmake = inside(ex, "CMakeLists.txt").read_text("utf8")
-    pattern = (
-        r"mcux_add_source\(\s*BASE_PATH\s+\$\{SdkRootDirPath\}\s+SOURCES\s+examples/"
-        + re.escape(target.seed)
-        + r"/([A-Za-z0-9_-]+\.c)\s*\)"
-    )
-    source = re.search(pattern, cmake)
-    if not source or cmake.count("mcux_add_source(") != 1 or len(list(ex.glob("*.c"))) != 1:
-        raise ValueError("Unsupported SDK layout. Use the default starter and adapt manually.")
-    src = inside(ex, source[1])
+    ex, cmake, source, src = example_source(sdk, target)
     if "SPDX-License-Identifier: BSD-3-Clause" not in src.read_text("utf8").split("*/", 1)[0]:
         raise ValueError("Check source license before manual adaptation")
     shutil.copyfile(src, main)

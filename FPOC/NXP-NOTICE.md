@@ -6,6 +6,6 @@ Read both documents before downloading, receiving, installing or using the inclu
 
 Use the included NXP materials only for authorized systems under the agreement. Use an approved AI environment and keep NXP materials and customer information within the permitted scope. Do not use NXP software, documents or information obtained through it to train models.
 
-The unmodified selection comes from NXP Board Migrator 1.0.0. It includes installer checks and guidance, pin and clock utilities, board and device data, Config Tools templates, and board document parsers. The full migration workflow is excluded.
+The unmodified selection comes from NXP Board Migrator 1.0.0. It includes installer checks and guidance, pin and clock utilities, board and device data, Config Tools templates, board document parsers, the Cortex-M fault decoder, debug budget, runtime clock check and SVD lookup with their debug references, the document page index, and the stub scan, warning gate, registration check, deviation records and embedded C guideline with their support modules. FPOC stages its own `journal.py` stand-in beside these scripts. It only reads deviation approvals and records nothing else. The full migration workflow is excluded.
 
 The [file manifest](vendor/files.json) identifies the retained files and SHA-256 values. The [upstream software inventory](vendor/SBOM-board-migrator.spdx.json) describes the original release. Retain the notices, inventory and both license files with this selection.
