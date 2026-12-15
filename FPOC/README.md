@@ -1,191 +1,473 @@
 # FPOC Workbench for MCX and i.MX RT
 
-[Download the complete ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.11.0/FPOC-Workbench-0.11.0.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.11.0) · [Agent setup](docs/CLIENTS.md) · [Workflow](#fpoc-workflow) · [Architecture](#architecture) · [Pin and clock checks](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/ADVANCED.md#check-pins-clocks-and-wiring)
+[Download the ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.11.0/FPOC-Workbench-0.11.0.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.11.0) · [Install](#part-1-install-the-workbench-once-per-computer) · [Create a project](#part-2-create-and-build-your-first-fpoc) · [CLI reference](#use-the-cli-without-an-agent) · [Architecture](#architecture) · [Troubleshooting](#troubleshooting)
 
-**One ZIP contains the firmware CLI, five skills and the NXP components used by FPOC.** The installer, pin and clock checks, device tables and board document parsers work directly from `vendor/`. The package has no nested ZIP or migration workflow.
+**FPOC Workbench helps field application engineers turn a customer use case into a checked firmware build on an NXP evaluation kit, such as an EVK or FRDM board.** FPOC stands for fast proof of concept. You describe the demo to an AI coding agent. The agent picks a starting example from the MCUXpresso SDK and adapts it. A local command-line tool checks the board, pins and clocks, builds the firmware and records what was built.
 
-**New users** can follow the [step-by-step installation guide](docs/INSTALL.md) from download to first ELF.
+One ZIP contains everything FPOC needs: the command-line tool, five agent skills and the selected NXP Board Migrator components. You install the MCUXpresso SDK and the build tools separately. The installer helps you with that.
 
 > **NXP license notice.** The included NXP software is provided under the [NXP Online Code Hosting Software License Agreement](vendor/LICENSE.txt) and [AI Addendum](vendor/LICENSE_ADDENDUM.txt). By receiving or using the software you enter into that agreement with NXP. Read [the notice](NXP-NOTICE.md) and both documents before proceeding. Use only for authorized systems.
 
-Field application engineers can select an MCUXpresso SDK example, check the target's pins and clocks, adapt the firmware and reproduce a local build. The same workflow runs from a terminal or a coding assistant with file access. SDKs, build tools and Python dependencies are separate from the ZIP. First setup may need network access.
+## Contents
 
-## Install the ZIP and create a project
+1. [How FPOC works](#how-fpoc-works)
+2. [Before you start](#before-you-start)
+3. [Part 1: Install the workbench (once per computer)](#part-1-install-the-workbench-once-per-computer)
+4. [Part 2: Create and build your first FPOC](#part-2-create-and-build-your-first-fpoc)
+5. [Part 3: Everyday use](#part-3-everyday-use)
+6. [Use the CLI without an agent](#use-the-cli-without-an-agent)
+7. [Architecture](#architecture)
+8. [Troubleshooting](#troubleshooting)
+9. [Maintenance and data handling](#maintenance-and-data-handling)
 
-1. Extract the named Workbench ZIP and open the folder containing `AGENTS.md` and `install.py` in your coding agent. [Release assets](https://github.com/dgex/NXP_FPOC_Tool/releases)
-2. Ask the agent to set up the five workspace skills using stage 1 of the first-time guide. [Skill setup](START-HERE.md#2-set-up-the-workspace-skills)
-3. Ask `fpoc-installer` to check the SDK and build tools. Review the plan and approve the setup you want. [Dependency setup](START-HERE.md#3-set-up-the-sdk-and-build-tools)
-4. Send the project creation prompt.
+## How FPOC works
 
-   > $nxp-fpoc Create a new project called RT1170-Display.
+You do the setup **once per computer**. After that, every new FPOC follows the same short path, in its own project folder.
 
-5. Open the folder the agent returns. Add your schematics and device documents there, then ask `nxp-fpoc` to review them and start firmware. [First project walkthrough](START-HERE.md#4-create-a-project)
+```mermaid
+flowchart LR
+    subgraph Once["Once per computer"]
+        direction TB
+        A["1. Download and verify the ZIP"] --> B["2. Extract it and open it in your coding agent"]
+        B --> C["3. Install the five skills"]
+        C --> D["4. Set up the SDK and build tools"]
+    end
+    subgraph Each["For every FPOC"]
+        direction TB
+        E["5. Create a project"] --> F["6. Add EVK, display and extension documents"]
+        F --> G["7. Check board, pins and clocks"]
+        G --> H["8. Adapt and build the firmware"]
+        H --> I["9. Test on the EVK, only when you approve"]
+    end
+    Once --> Each
+```
 
-The agent runs the toolkit commands. Each project has its own workspace and can reuse the toolkit, SDK and build tools. [Agent compatibility](docs/CLIENTS.md) · [Manual setup and troubleshooting](docs/INSTALL.md)
+Three parts work together. Each has a clear job.
 
-## Folder layout for multiple projects
+| Who | What it does | Example |
+| --- | --- | --- |
+| **You** | Describe the demo, choose the SDK and EVK, approve installs and hardware access | "Show a test pattern on the RT1170 EVKB display" |
+| **The coding agent and the five skills** | Make the choices: which example to start from, what code to write, which check to run next | Picks the MIPI display example and adapts it |
+| **The FPOC command-line tool (CLI)** | Does the repeatable work the same way every time: setup checks, pin and clock checks, project creation, builds and build records | `check` reports a pin conflict with the file and line |
 
-This example keeps the extracted toolkit beside `Projects/` and groups reusable resources under `Shared/`. `FPOC-Template/` is the name used here for the extracted `FPOC-Workbench/` folder. The project skill creates named workspaces under `Projects/` by default. Set up `Shared/` yourself if you want this layout, then give the installer the SDK and tool paths. Point `FPOC_DOCS` at `Shared/Library/` to share selected references across projects.
+The agent decides. The CLI checks and records. Nothing is installed, and no board is programmed, without your approval.
+
+## Before you start
+
+| You need | Details |
+| --- | --- |
+| A computer | Linux x86-64 is validated. Windows PowerShell examples are included, but Windows builds and hardware access are not validated yet. |
+| Python 3.11 or newer | Check with `python --version` (or `python3 --version`). |
+| A coding agent with file and terminal access | GitHub Copilot, Vero Coder, Codex, Claude Code or Gemini CLI. See [agent setup](docs/CLIENTS.md). |
+| Disk space and network | About 2 GiB for the MCX and i.MX RT SDK subset, plus room for builds. First-time setup downloads files. |
+| An NXP evaluation kit | Only for the final test. You can install, check and build without a board, probe, ChipDocs login or Config Tools. |
+
+## Part 1: Install the workbench (once per computer)
+
+```mermaid
+flowchart TD
+    S1["Step 1: Download the ZIP and its SHA-256 file"] --> S2{"Checksum matches?"}
+    S2 -->|No| S1b["Download it again. Do not use the file."]
+    S2 -->|Yes| S3["Step 2: Extract to a short, writable folder"]
+    S3 --> S4["Step 3: Read the NXP notice and license"]
+    S4 --> S5["Step 4: Open the FPOC-Workbench folder in your coding agent"]
+    S5 --> S6["Step 5: Ask the agent to install the five skills"]
+    S6 --> S7["Step 6: Ask fpoc-installer to check your computer"]
+    S7 --> S8["The agent shows a plan: what is installed, what is missing, what it would download"]
+    S8 --> S9{"You approve?"}
+    S9 -->|Change it| S8
+    S9 -->|Yes| S10["The agent installs the approved items"]
+    S10 --> S11["Step 7: Verify the installation"]
+    S11 --> Done(["Ready to create projects"])
+```
+
+### Step 1: Download and verify the ZIP
+
+1. Open the [0.11.0 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.11.0).
+2. Under **Assets**, download **FPOC-Workbench-0.11.0.zip** and **FPOC-Workbench-0.11.0.zip.sha256**. Do not use the "Source code" archives: they contain the developer repository, not the package.
+3. Check that the download is complete and unchanged. Run the command for your system in the download folder.
+
+   Linux:
+
+   ```sh
+   sha256sum -c FPOC-Workbench-0.11.0.zip.sha256
+   ```
+
+   macOS:
+
+   ```sh
+   shasum -a 256 -c FPOC-Workbench-0.11.0.zip.sha256
+   ```
+
+   Windows PowerShell (compare the printed hash with the one in the `.sha256` file):
+
+   ```powershell
+   (Get-FileHash .\FPOC-Workbench-0.11.0.zip -Algorithm SHA256).Hash
+   ```
+
+   On Linux and macOS you should see `FPOC-Workbench-0.11.0.zip: OK`. If the check fails, download the ZIP again.
+
+### Step 2: Extract the ZIP
+
+Extract the whole ZIP into a short folder that you can write to and plan to keep, for example `~/NXP-FPOC/` or `C:/NXP/`. Keep the hidden folders such as `.agents/` and `.verorules/`. Your agent finds the skills there.
+
+You get one folder, `FPOC-Workbench/`. This is the **toolkit**. All your projects share it.
+
+```text
+FPOC-Workbench/
+├── START-HERE.md       The three messages to send to your agent
+├── AGENTS.md           Instructions every agent reads
+├── install.py          Setup: skills, SDK and build tools
+├── run.py              The FPOC CLI (after setup)
+├── .agents/skills/     The five skills (Copilot, Codex, Claude Code)
+├── .verorules/skills/  The same skills for Vero Coder
+├── fpoc/               The CLI's Python code and C starters
+├── vendor/             NXP components, licenses and file inventory
+├── examples/           Ready-made project briefs
+└── docs/               Install, agent and workspace guides
+```
+
+### Step 3: Read the license
+
+Read [NXP-NOTICE.md](NXP-NOTICE.md), the [license agreement](vendor/LICENSE.txt) and the [AI addendum](vendor/LICENSE_ADDENDUM.txt) before you go on.
+
+### Step 4: Open the toolkit in your coding agent
+
+Open the `FPOC-Workbench/` folder itself (the one that contains `AGENTS.md` and `install.py`) as the workspace in your agent. Opening the parent folder can stop the agent from finding the skills. Trust the workspace if your agent asks.
+
+### Step 5: Install the five skills
+
+Send this message in the agent chat:
+
+> Install the five FPOC skills for this workspace. Follow stage 1 of START-HERE.md and stop before installing dependencies.
+
+The agent checks that the five skills are present where your agent expects them. For Claude Code it copies them into `.claude/skills/`. Reload the workspace if the agent asks. Your agent's skill list should now show:
+
+| Skill | When it is used |
+| --- | --- |
+| `fpoc-installer` | Setting up the SDK and build tools |
+| `nxp-fpoc` | The entry point: creating or resuming a project |
+| `fpoc-fit` | Checking the board, pins, clocks and shared resources |
+| `fpoc-firmware` | Adapting and building the firmware |
+| `fpoc-debug` | Finding the first failure in a build, boot or peripheral |
+
+If your agent has no skill picker, just name the skill in your message ("use fpoc-installer"). See [agent setup](docs/CLIENTS.md) for each agent.
+
+### Step 6: Set up the SDK and build tools
+
+Send this message:
+
+> Use fpoc-installer. Check my computer and show me what is already installed, what is missing and what you propose to download. Apply the setup I approve, then verify it.
+
+The agent runs the checks and shows you a plan. **Nothing changes until you approve it.** The plan depends on what you already have:
+
+```mermaid
+flowchart TD
+    Q1{"Do you already have an MCUXpresso SDK<br/>as a west workspace?"}
+    Q1 -->|Yes| R1["Tell the agent where it is.<br/>The installer reuses it read-only."]
+    Q1 -->|No| R2["The installer proposes to download<br/>the MCX and i.MX RT SDK subset, about 2 GiB"]
+    R1 --> Q2{"Are west, CMake, Ninja, Git and<br/>Arm GNU installed?"}
+    R2 --> Q2
+    Q2 -->|Yes| R3["The installer registers their paths"]
+    Q2 -->|"No, on Windows"| R4["The installer proposes the missing packages<br/>through the MCUXpresso Installer"]
+    Q2 -->|"No, on Linux or macOS"| R5["Install them from your approved packages,<br/>then run the check again"]
+    R3 --> OK(["Setup verified"])
+    R4 --> OK
+    R5 --> Q2
+```
+
+Good to know:
+
+- An **IDE-only SDK ZIP** may not work. FPOC needs a west workspace with the examples. Get one from [NXP SDK Builder](https://mcuxpresso.nxp.com/) or the [MCUXpresso west manifests](https://github.com/nxp-mcuxpresso/mcuxsdk-manifests).
+- A downloaded SDK goes into `.local/fpoc-sdk/`. An existing SDK is never overwritten.
+- The installer never accepts licenses, signs in, changes your global PATH or touches a board. Handle administrator and sign-in prompts yourself.
+- Optional integrations (ChipDocs, MCUXpresso tools for VS Code, J-Link) are not needed to build. See [MCP integrations](#optional-mcp-integrations).
+
+Prefer the terminal? See [manual installation](docs/INSTALL.md).
+
+### Step 7: Verify the installation
+
+Ask the agent to "run fpoc doctor and fpoc nxp and explain the result", or run the commands yourself in the toolkit folder:
+
+```sh
+python run.py doctor
+python run.py nxp
+python run.py pin FRDM-MCXN947 P1_8
+```
+
+| Command | What you should see |
+| --- | --- |
+| `doctor` | The SDK path and release, west, arm-none-eabi-gcc, CMake, Ninja and Git |
+| `nxp` | 463 verified files, 375 device tables, 39 board profiles and 33 templates |
+| `pin FRDM-MCXN947 P1_8` | Pad P1_8 is ball A1, with the signals it can carry |
+
+You are ready. You do not need to repeat Part 1 for new projects.
+
+## Part 2: Create and build your first FPOC
+
+This is what happens during a typical FPOC, from the first message to a build:
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant Agent as Coding agent and skills
+    participant CLI as FPOC CLI
+    participant SDK as MCUXpresso SDK
+    participant EVK as NXP evaluation kit
+    You->>Agent: Create a new project called RT1170-Display
+    Agent->>CLI: new RT1170-Display
+    CLI-->>You: Project folder link
+    You->>Agent: Add documents, then ask to start firmware
+    Agent->>You: Which SDK release, EVK variant, core and behavior?
+    You->>Agent: SDK 26.09.00, MIMXRT1170-EVKB, M7, show a test pattern
+    Agent->>CLI: find, pin, trace
+    CLI->>SDK: Read examples and pin setup (read-only)
+    Agent->>CLI: check the project brief
+    CLI-->>Agent: Pass, or blocked with the file and line
+    Agent->>CLI: init, then build
+    CLI-->>Agent: ELF, log and build record
+    Agent-->>You: Result, ELF path and open hardware questions
+    You->>Agent: I approve programming the EVK
+    Agent->>EVK: Flash and test
+```
+
+### Step 1: Create the project
+
+In the **toolkit** chat, send:
+
+> $nxp-fpoc Create a new project called RT1170-Display.
+
+(If your agent does not use `$` for skills, write "Use the nxp-fpoc skill" instead.)
+
+The agent creates the project and returns a link to its folder. By default it goes in `Projects/RT1170-Display`, next to the toolkit. Name a different parent folder in your message if you want it elsewhere. Open the returned folder as **its own workspace** in your agent. You do all project work from there.
+
+A good layout for several projects:
 
 ```text
 NXP-FPOC/
-├── Shared/
-│   ├── SDKs/
-│   │   ├── 26.09.00/
-│   │   └── 26.03.00/
-│   ├── Tools/
-│   └── Library/
-│       ├── Devices/
-│       ├── Boards/
-│       ├── Displays/
-│       └── Extensions/
+├── FPOC-Workbench/        The toolkit, shared by all projects
 ├── Projects/
 │   ├── RT1170-Display/
 │   ├── MCXN947-Motor-Control/
 │   └── RT595-Audio/
-└── FPOC-Template/
+└── Shared/                Optional
+    ├── SDKs/              For example 26.09.00/ and 26.03.00/
+    ├── Tools/
+    └── Library/           Shared datasheets and board documents (set FPOC_DOCS)
 ```
 
-### Inside a project workspace
+### Step 2: Add the EVK documents
 
-Open `RT1170-Display/` as its own workspace in the coding agent. The skill creates `hardware/`, `documents/`, `build/`, `logs/`, and the project instructions during workspace creation. It adds `brief.json`, `sdk.json` and `firmware/<role>/` when it initializes firmware. In this example, `main` is the firmware role. `source/`, `board/` and `drivers/` show one way to organize that role as the application grows.
+Each project has the same folders. Put your files in the right place so the agent and the CLI can find them:
 
 ```text
 RT1170-Display/
-├── firmware/
-│   └── main/
-│       ├── source/
-│       ├── board/
-│       ├── drivers/
-│       └── CMakeLists.txt
 ├── hardware/
-│   ├── board/
-│   ├── display/
-│   ├── extensions/
-│   └── wiring/
-├── documents/
-│   ├── reference-manual/
-│   ├── datasheets/
-│   ├── errata/
-│   └── application-notes/
-├── build/
-├── logs/
-├── PROJECT.md
-├── hardware.yaml
-├── AGENTS.md
-├── brief.json
-├── sdk.json
-├── run.py
-├── .fpoc/
-├── .agents/
-└── .gitignore
+│   ├── board/             EVK schematic, netlist and BOM
+│   ├── display/           Display panel documents
+│   ├── extensions/        Extension or shield board documents
+│   └── wiring/            Cable and connector mappings
+├── documents/             Reference manual, datasheets, errata, application notes
+├── hardware.yaml          EVK and add-on revisions, connector mapping
+├── PROJECT.md             Decisions and open questions
+├── AGENTS.md              Project instructions for the agent
+├── firmware/main/         Created at init: your editable firmware
+├── build/                 Created at build: main.elf and build.json
+└── logs/                  Created at build: full compiler output
 ```
 
-Keep project schematics and wiring in `hardware/` and device references in `documents/`. Record the exact revisions and connector mapping in `hardware.yaml`, and keep decisions and open questions in `PROJECT.md`. A successful build writes the ELF to `build/` and compiler output to `logs/`. [Project workspace guide](docs/WORKSPACES.md)
+Then record the exact hardware in `hardware.yaml`. Use the revision and connector names printed on your board and schematic. The variant matters: EVK, EVKB and EVKC can route pins differently.
 
-## FPOC workflow
+```yaml
+board: {model: MIMXRT1170-EVKB, revision: REV}
+display: {model: RK055MHD091}
+connections:
+  - {from: MIMXRT1170-EVKB.CONNECTOR, to: RK055MHD091.CONNECTOR}
+documentation:
+  mode: local-preferred
+```
+
+The agent searches your local files first. With ChipDocs signed in, it can also check NXP documentation. See the [workspace guide](docs/WORKSPACES.md) for more options.
+
+### Step 3: Start the firmware
+
+In the **project** chat, send:
+
+> Use nxp-fpoc to start firmware for this project. Review my local documents, confirm the SDK release and workspace with me, check the wiring, then build the demo. Leave the board unprogrammed.
+
+The agent always asks before it starts:
+
+- **Which SDK release and workspace** to use (even if setup found one). The project uses it read-only.
+- **The exact EVK variant and core**, for example MIMXRT1170-EVKB, Cortex-M7.
+- **What the demo should do** and what is connected (display, extension board, cables).
+
+Answer in one message. The more exact you are, the fewer questions follow.
+
+### Step 4: The pin and clock check
+
+Before writing code, the agent uses the `fpoc-fit` skill and the CLI to check that the plan can work on this EVK:
 
 ```mermaid
 flowchart TD
-    Download["Download the FPOC Workbench ZIP"] --> Agent["Open it with an AI coding agent"]
-    Agent --> Skills["Install and verify the five skills"]
-    Skills --> Installer["fpoc-installer: check and install approved dependencies"]
-    Installer --> Start["nxp-fpoc: confirm the target and SDK choice"]
-    Builder["NXP SDK Builder or an existing west workspace"] --> Start
-    Start --> Fit["fpoc-fit: check board, core, package, pins and clocks"]
-    References["Board schematics and device databases"] --> Fit
-    ConfigTools["NXP Config Tools"] -. optional configuration candidates .-> Fit
-    Fit --> Init["FPOC CLI: validate and record the SDK in output/NAME/sdk.json"]
-    Init --> Firmware["fpoc-firmware: adapt and build with the project SDK"]
-    Firmware --> Build["ELF and build logs"]
-    Firmware -->|Build or bring-up issue| Debug["fpoc-debug: diagnose and verify the fix"]
-    Debug --> Firmware
-    Build -->|Approved hardware test| Bench["Verify behavior on the target board"]
-    Bench -->|Issue found| Debug
-    Bench -->|Pass| Validated["Hardware-validated FPOC firmware"]
-    MCP["Optional MCP integrations"] -. ChipDocs .-> Fit
-    MCP -. MCUXpresso tools .-> Firmware
-    MCP -. J-Link with hardware authorization .-> Debug
+    Brief["Project brief<br/>board, core, example, pins"] --> C1["SDK supports this<br/>exact board and core?"]
+    C1 --> C2["Read the real pin setup<br/>calls in the SDK example"]
+    C2 --> C3["Look for conflicts: same pad twice,<br/>shared DMA or timer, debug console"]
+    C3 --> C4["Compare with NXP device tables<br/>and your schematics"]
+    C4 --> R{"Result"}
+    R -->|Pass| Init["Create the firmware"]
+    R -->|Blocked| Fix["Show the file and line,<br/>fix the plan, check again"]
+    Fix --> C1
 ```
 
-The workbench accepts a compatible MCUXpresso west workspace. Choose an existing workspace or get the SDK for your target. [NXP SDK Builder](https://mcuxpresso.nxp.com/) · [MCUXpresso west manifests](https://github.com/nxp-mcuxpresso/mcuxsdk-manifests)
+A **blocked** result is good news: the problem was found on your desk, not after hours on the bench. The agent also lists what it cannot prove from documents alone, such as a jumper setting. Confirm those on the real EVK.
 
-## Choose a starting point
+### Step 5: Build the firmware
+
+```mermaid
+flowchart TD
+    Init["init: copy the starting example<br/>into firmware/main/"] --> Edit["fpoc-firmware: adapt the code"]
+    Edit --> Build["build: west, CMake, Ninja, Arm GNU"]
+    Build --> OK{"Build passes?"}
+    OK -->|No| Debug["fpoc-debug: find the first error<br/>in logs/main.log"]
+    Debug --> Edit
+    OK -->|Yes| Rec["ELF in build/, log in logs/,<br/>record in build/build.json"]
+    Rec --> Status["status: build is current"]
+```
+
+When the build passes, the agent tells you:
+
+| Result | Where |
+| --- | --- |
+| Firmware image | `build/main.elf` |
+| Full compiler output | `logs/main.log` |
+| Build record (SDK files used, header and ELF hashes) | `build/build.json` |
+| Decisions and open questions | `PROJECT.md` |
+
+A build proves the code compiles for this EVK. It does not prove the demo works. That is the next step.
+
+### Step 6: Test on the EVK
+
+Connect the EVK and **tell the agent explicitly** that it may program it, for example:
+
+> The MIMXRT1170-EVKB is connected with the display. I approve programming it. Flash the build and check that the test pattern appears.
+
+Without that approval, the agent does not touch the board. If something fails on the bench, the agent uses `fpoc-debug` to find the first failure. See [RT1170 bring-up](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/RT1170.md) and [bench evidence](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/BENCH.md).
+
+## Part 3: Everyday use
+
+### Useful messages
+
+| You want to | Send this in the project chat |
+| --- | --- |
+| Continue an existing project | "Use nxp-fpoc. Resume this project and show me its status and open questions." |
+| Change what the demo does | "Use nxp-fpoc. Keep the current pins. Buffer a line of up to 64 bytes and echo it on carriage return. Build and explain how to test the edge case." |
+| Check a pin route | "Use fpoc-fit. Check whether P1_16 and P1_17 are suitable on my FRDM-MCXN947. Use the revision C schematic and flag anything the drawing cannot confirm." |
+| Fix a failing build | "Use fpoc-debug. The last build failed. Find the first error and fix it." |
+| Start a separate experiment | In the toolkit chat: "$nxp-fpoc Create a new project called RT1170-Display-v2." |
+
+Always include the exact EVK variant, core, SDK release, what is connected and what you expect to see. Say clearly whether programming is allowed. A build request alone never touches the board.
+
+### Rules worth knowing
+
+- **One FPOC per project folder.** Each project has its own brief, firmware, logs and build record, and shares the toolkit, SDK and tools.
+- **The SDK is read-only.** Your firmware lives in `firmware/main/`, never in the SDK.
+- **One SDK release per project.** To try another release, create a new project. If the SDK folder moves, the agent reattaches it and rebuilds.
+- **Changing `hardware.yaml` invalidates the last build.** Rebuild after changing hardware details.
+- **Start a returning session with status.** The agent reads `PROJECT.md` and `status` instead of the whole history. This keeps the conversation short and saves tokens.
+
+### Choose a starting point
 
 | Your goal | What you need | Start here |
 | --- | --- | --- |
-| Try the CLI | uv, Python 3.11 or newer, dependency access | [Smoke test](#install-and-verify-the-workbench) |
-| Build the MCXN947 UART example | MCUXpresso SDK, west, CMake, Ninja, Git and Arm GNU | [First build](#build-your-first-firmware) |
-| Start your own project | A working SDK installation and the intended behavior | [Agent prompts](#work-with-an-agent) or [project brief](#describe-a-new-project) |
-| Check exact package balls and clocks | Included Board Migrator data | [NXP checks](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/ADVANCED.md#check-pins-clocks-and-wiring) |
-| Generate candidate pin and clock files | Config Tools with the correct device and board data | [Code generation](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/ADVANCED.md#generate-and-review-configuration-files) |
-| Drive a 720 × 1280 display | RT1170 EVKB, M7, RK055MHD091 and suitable board power | [Display pilot](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/ADVANCED.md#run-the-rt1170-display-example) |
+| Try the CLI only | Python 3.11+, uv | [Smoke test](#smoke-test) |
+| Build the FRDM-MCXN947 UART example | SDK and build tools | [Build your first firmware](#build-your-first-firmware) |
+| Start your own FPOC | SDK and the demo you want | [Part 2](#part-2-create-and-build-your-first-fpoc) |
+| Check exact package balls and clocks | Nothing extra: data is included | [Pin and clock checks](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/ADVANCED.md#check-pins-clocks-and-wiring) |
+| Generate candidate pin and clock files | NXP Config Tools with device data | [Code generation](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/ADVANCED.md#generate-and-review-configuration-files) |
+| Drive a 720 × 1280 display | RT1170 EVKB, M7, RK055MHD091 panel | [Display example](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/ADVANCED.md#run-the-rt1170-display-example) |
 
-The command line works independently of the agent. Firmware builds run locally. No board connection is needed until you decide to test on hardware.
+## Use the CLI without an agent
 
-## Install and verify the workbench
+The agent runs these commands for you. You can also run them yourself. Use `python run.py COMMAND` in the toolkit or a project folder. Without the agent setup, use `uv run --locked fpoc COMMAND` from the toolkit.
 
-The following CLI instructions are optional. After the agent sets up the workspace, `python run.py` can replace the prefix `uv run --locked fpoc` in all firmware examples, including machines without a global uv.
+```mermaid
+flowchart LR
+    subgraph Setup["Setup, once"]
+        direction TB
+        doctor["doctor"] --- setup["setup or configure"] --- index["index"]
+    end
+    subgraph Explore["Explore"]
+        direction TB
+        find["find"] --- pin["pin"] --- trace["trace"] --- cite["cite"]
+    end
+    subgraph Make["Make the project"]
+        direction TB
+        check["check"] --> init["init"]
+    end
+    subgraph Loop["Edit and build"]
+        direction TB
+        build["build"] --> status["status"]
+    end
+    Setup --> Explore --> Make --> Loop
+    Loop -->|edit firmware| Loop
+```
 
-For a smoke test without a firmware SDK or board, use the following commands from the extracted workspace. Keep all hidden folders and the vendor directory in place.
+| Command | What it does |
+| --- | --- |
+| `doctor` | Finds the SDK and tools, and shows what is missing |
+| `setup` / `configure` | Saves the SDK, west, Arm GNU and document paths, then indexes the SDK |
+| `nxp` | Verifies the included NXP components against `vendor/files.json` |
+| `new NAME` | Creates a project workspace |
+| `index` | Refreshes the list of SDK examples after an SDK change |
+| `find BOARD "QUERY"` | Finds matching SDK examples, for example `find frdmmcxn947@cm33_core0 "lpuart polling"` |
+| `pin BOARD PAD` | Shows the package ball and signals for one pad |
+| `documents` / `trace` | Registers schematics, netlists and BOMs, then finds nets, parts and pages |
+| `cite` | Searches one document or SDK file |
+| `check BRIEF` | Checks the brief against the SDK board port and NXP data before coding |
+| `init BRIEF --sdk PATH` | Records the SDK and copies the starting example into the project |
+| `build` | Compiles and records the ELF, log and build record |
+| `status` | Shows the firmware state and open issues |
+| `attach-sdk --sdk PATH` | Connects an SDK to an existing project (`--replace` for a moved SDK) |
+| `generate` | Stages a Config Tools candidate for review (never edits your code) |
+| `schema` | Prints the project brief format |
+
+### Smoke test
+
+Without an SDK or a board, run these in the toolkit folder:
 
 ```sh
 uv sync --locked
 uv run --locked fpoc doctor
 ```
 
-`doctor` reports the tools it can find and whether an SDK is configured.
+`doctor` lists the tools it finds and whether an SDK is configured.
 
-**Host coverage.** Development and firmware validation used Linux x86-64. PowerShell examples are included for Windows users. Windows builds and hardware access have not been validated. See [validation history](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/VALIDATION.md) for the specific compiler, SDK and hardware used.
+### Configure a build machine by hand
 
-## Configure a build machine
-
-Use an existing [MCUXpresso SDK west workspace](https://github.com/nxp-mcuxpresso/mcuxsdk-manifests) with the required board examples, device drivers, CMSIS and components. The included briefs require **SDK 26.09.00**. For a new machine, follow the [SDK installation instructions](https://mcuxpresso.nxp.com/mcuxsdk/latest/html/gsd/installation.html) for your release, install the SDK's Python requirements in its own environment and verify the vendor hello_world example. An IDE-only SDK ZIP may lack the west layout or example sources.
-
-Run the guided setup once.
+Run the guided setup once:
 
 ```sh
 uv run --locked fpoc setup
 uv run --locked fpoc doctor
 ```
 
-| Setup prompt | What to enter | Example |
+| Setup asks for | What to enter | Example |
 | --- | --- | --- |
-| SDK workspace | Directory containing mcuxsdk, or mcuxsdk itself with MCUX_VERSION and examples/ | `C:/NXP/sdk` or `/opt/nxp/sdk` |
-| Folder containing west | The SDK Python environment's executable directory | `C:/NXP/sdk-venv/Scripts` or `/opt/nxp/sdk-venv/bin` |
-| Arm GNU root | Parent of the bin directory containing arm-none-eabi-gcc | `C:/NXP/arm-gnu` or `/opt/arm-gnu` |
+| SDK workspace | The folder containing `mcuxsdk`, or `mcuxsdk` itself | `/opt/nxp/sdk` or `C:/NXP/sdk` |
+| Folder containing west | The SDK Python environment's executable folder | `/opt/nxp/sdk-venv/bin` or `C:/NXP/sdk-venv/Scripts` |
+| Arm GNU root | The parent of the `bin` folder with `arm-none-eabi-gcc` | `/opt/arm-gnu` or `C:/NXP/arm-gnu` |
 
-On first setup, press Enter for tools already on PATH. The command indexes the SDK and saves paths in `.fpoc/paths.json`. Check that `doctor` finds the expected SDK, west, arm-none-eabi-gcc, CMake, Ninja and Git. The next CLI call reads the saved paths.
-
-For scripted provisioning or a dedicated document directory, use `fpoc configure`. Include all desired paths each time because this command replaces the saved settings.
-
-```powershell
-uv run --locked fpoc configure --sdk C:/NXP/sdk --west-bin C:/NXP/sdk-venv/Scripts --armgcc C:/NXP/arm-gnu --docs C:/NXP/approved-docs
-```
+Press Enter for tools already on PATH. The paths are saved in `.fpoc/paths.json`. For scripts, use `configure` with every path each time, because it replaces the saved settings:
 
 ```sh
 uv run --locked fpoc configure --sdk /opt/nxp/sdk --west-bin /opt/nxp/sdk-venv/bin --armgcc /opt/arm-gnu
 ```
 
-Environment variables `FPOC_SDK`, `FPOC_WEST_BIN`, `ARMGCC_DIR` and `FPOC_DOCS` take precedence. Use `uv run --locked fpoc index` after SDK updates. See [setup and client configuration](docs/SETUP.md) for working-directory overrides.
+The environment variables `FPOC_SDK`, `FPOC_WEST_BIN`, `ARMGCC_DIR` and `FPOC_DOCS` take precedence. The included examples require **SDK 26.09.00**. See [setup details](docs/SETUP.md).
 
-### Choose the SDK for each FPOC
+### Build your first firmware
 
-The agent asks which SDK release and workspace to use, even if setup found one. Choose a local workspace or visit [NXP SDK Builder](https://mcuxpresso.nxp.com/). Extract downloads first. IDE-only packages may lack west support. For a compatible checkout use [NXP's west manifests](https://github.com/nxp-mcuxpresso/mcuxsdk-manifests) or ask fpoc-installer for help.
-
-Replace `"PATH"` in CLI examples with the selected west workspace or its mcuxsdk directory. Use the same `--sdk "PATH"` for check and init. The CLI validates the release, board, core and example before creating firmware. New projects share the selected read-only SDK. Each project records its absolute workspace path, release, west manifest digest and attachment ID in `output/NAME/sdk.json`. Keep the workspace accessible. Firmware, logs and build products stay under `output/NAME/`.
-
-Existing projects with `output/NAME/sdk/` continue using that snapshot. For a project with neither attachment, run `python run.py attach-sdk NAME --sdk "PATH"`. To reconnect a moved shared workspace or accept a reviewed manifest change, add `--replace` and rebuild. Reattachment invalidates prior builds and bench evidence. Use a new project for a different release.
-
-Run `python run.py index --project NAME` before discovery, then add `--project NAME` to `find` and `cite sdk` to use the same SDK as the build. Refresh the index when switching SDKs.
-
-FPOC checks the SDK release, West configuration and manifest directory. It verifies the recorded board sources and headers, project inputs and ELF files when checking a build. Unrelated SDK edits leave builds and bench evidence current. Same-version edits to drivers, middleware or build scripts outside those checks can go undetected. If you change a dependency in place, rebuild affected projects and repeat any required bench checks. Changes to the West configuration or manifest directory require explicit reattachment.
-
-Keep releases in separate trusted workspaces. FPOC disables Python bytecode writes for West and uses project build directories. For filesystem enforcement, mount the SDK read-only or grant read-only access to the build account.
-
-## Build your first firmware
-
-This exercise uses the FRDM-MCXN947 Cortex-M33 core 0 and the SDK polling example. The intended behavior is to echo characters on the MCU-Link virtual COM port. External UART wiring is unnecessary for this example.
+This example uses the **FRDM-MCXN947**, Cortex-M33 core 0, and the SDK UART polling example. It echoes characters on the MCU-Link virtual COM port, so no extra wiring is needed. Replace `"PATH"` with your SDK west workspace.
 
 ```sh
 uv run --locked fpoc find frdmmcxn947@cm33_core0 "lpuart polling" --limit 2
@@ -195,31 +477,49 @@ uv run --locked fpoc build mcx-uart
 uv run --locked fpoc status mcx-uart
 ```
 
-1. **Find** should return a matching example with `local_cmake: true`. Metadata alone cannot establish that all required sources are installed.
-2. **Check** should report `blocked: false` and list P1_8 and P1_9 with ALT2. Resolve any errors. A request to confirm the physical revision is expected.
-3. **Init** creates `output/mcx-uart/` once. Inspect [the input brief](examples/mcx-uart.json) and the copied application at `output/mcx-uart/firmware/main/main.c`.
-4. **Build** runs west and emits `output/mcx-uart/build/main.elf`. The detailed log stays in `build/main.log` inside that project.
-5. **Status** should report `build: current` and the selected board sources. This confirms the recorded build inputs. Signal routing and hardware behavior still need bench verification.
+1. **find** returns a matching example with `local_cmake: true`.
+2. **check** reports `blocked: false` and lists P1_8 and P1_9 with ALT2. A request to confirm the physical board revision is expected.
+3. **init** creates `output/mcx-uart/` once. The application is in `output/mcx-uart/firmware/main/main.c`. Read [the input brief](examples/mcx-uart.json) to see how a project is described.
+4. **build** writes `output/mcx-uart/build/main.elf`. The full log stays in `build/main.log`.
+5. **status** reports `build: current`. Pin routing and behavior still need a test on the board.
 
-To change the application, edit the generated source, run build again, then check status. When returning to a project, start with status. The workbench refuses to initialize an existing project a second time.
+To change the application, edit the source, then run `build` and `status` again. `init` refuses to run twice on the same project. This exercise uses the toolkit's `output/` folder. Projects created with `new` keep the same files in their own workspace.
 
-## Work with an agent
+### Describe a project yourself
 
-Open the extracted workspace and ask your agent to read AGENTS.md. Check the [client guide](docs/CLIENTS.md) if the skills do not appear. These prompts work without a vendor-specific slash command.
+A project is described by a short JSON **brief**. The agent writes it for you in `.fpoc/plan.json`. To write one by hand, start from [examples/mcx-uart.json](examples/mcx-uart.json):
 
-**Create a project**
+```json
+{
+  "name": "uart-demo",
+  "goal": "Echo each received byte on the MCU-Link serial connection.",
+  "sdk": "26.09.00",
+  "targets": [{
+    "role": "main",
+    "board": "frdmmcxn947@cm33_core0",
+    "board_name": "FRDM-MCXN947",
+    "config": "debug",
+    "seed": "driver_examples/lpuart/polling",
+    "package_id": "MCXN947VDF",
+    "resources": {"VCOM": ["LPUART4", "P1_8", "P1_9"]},
+    "seed_pins": {"P1_8": "ALT2", "P1_9": "ALT2"}
+  }],
+  "wiring": "On-board MCU-Link VCOM only."
+}
+```
 
-> Use the nxp-fpoc skill. Create a new project called uart-demo for FRDM-MCXN947 core 0 with SDK 26.09.00. Echo received characters on the MCU-Link VCOM. Start with the polling example. Check console ownership, package, pins and clock source. Build locally and show the ELF path and open hardware questions. Leave the board unprogrammed.
+| Field | How to choose it |
+| --- | --- |
+| `name`, `role` | Short lowercase names. Use one role per physical board. |
+| `sdk`, `board`, `config` | The installed release, the exact SDK board name with the core, and an Arm GCC build configuration. |
+| `board_name`, `package_id` | Compare with BOARD_NAME and the SDK pin setup. Check the real EVK variant. |
+| `seed` | The starting example, relative to the SDK `examples/` folder. |
+| `resources` | Which pads, peripherals, DMA channels and timers each function owns. Include the debug console. |
+| `seed_pins` | The pin settings you expect in the SDK example. They are checks, not changes. |
+| `revision`, `review` | The real hardware revision, schematic sheet and jumper decisions, after inspection. |
+| `nxp` | Optional exact checks on the part, signals, clocks or nets. See [the checked example](examples/mcx-checked.json). |
 
-**Adapt a working application**
-
-> Use the nxp-fpoc skill. Resume uart-demo. Keep the current pins and baud rate. Buffer a line of up to 64 bytes and echo it on carriage return. Handle overflow without writing beyond the buffer. Build the result and explain how to exercise the boundary case.
-
-**Investigate a proposed route**
-
-> Use the fpoc-fit skill. Check whether P1_16 and P1_17 are suitable for my FRDM-MCXN947 application. Use the registered package database and revision C schematic. Inspect U6 and R55/R56, flag missing population evidence and leave the route unresolved if the drawing alone cannot confirm it.
-
-Keep the exact board variant, core, SDK release, attached hardware and intended observable behavior in the request. Explicitly state whether programming is authorized. A build request alone leaves hardware unchanged.
+Run `uv run --locked fpoc schema` for the full format. Automatic import works for selected single-file driver examples. For middleware, multicore or a custom board, start from a working port and add code step by step.
 
 ## Architecture
 
@@ -249,154 +549,82 @@ flowchart TD
     SDK --> Check
     Project --> SDKRef["Validated shared SDK reference"]
     SDKRef --> Build
-    Documents["Approved board documents"] --> Inputs
+    Documents["EVK, display and extension documents"] --> Inputs
     Pins -. optional .-> CT["Config Tools and processor data"]
     CT --> Review["Candidate files for manual review"]
     Project --> Build["west, CMake, Ninja and Arm GNU"]
     Build --> ELF["ELF, log and build record"]
-    ELF -. authorized programming .-> Board["Physical board"]
+    ELF -. authorized programming .-> Board["NXP evaluation kit"]
 ```
 
-[View the retained file inventory](vendor/files.json). The installer checks dependencies, the board checker compares the requested routes with SDK and NXP data, and the build records the actual SDK sources selected. Config Tools candidates stay separate until reviewed.
+The FPOC CLI has four jobs:
 
-The agent selects and adapts firmware. The Python commands perform repeatable checks and builds. Every project has a JSON brief on disk, so another engineer can inspect the assumptions or continue from a known build.
+1. **Setup and dependency checks.** `install.py` and `doctor` find Python, west, CMake, Ninja, Git, Arm GNU and the SDK. The NXP files in `vendor/` are checked against their inventory before use.
+2. **Board, pin and clock checks.** `find`, `pin`, `trace` and `check` confirm that the SDK supports the exact board and core, read the real pin setup, and catch conflicts.
+3. **Project brief and firmware.** `new` and `init` create the project, record the SDK and copy the starting example, so every assumption is written down.
+4. **A record of every build.** `build` records which SDK files were compiled and the hashes of the reviewed headers and ELF. `status` shows if anything changed since.
 
 ### Skills
 
 | Skill | Responsibility | Typical result |
 | --- | --- | --- |
-| [fpoc-installer](.agents/skills/fpoc-installer/SKILL.md) | Check dependencies and configure the approved tools | A configured workspace and explicit pending client checks |
-| [nxp-fpoc](.agents/skills/nxp-fpoc/SKILL.md) | Start or resume the request and decide which specialist skill to load | Project goal, target and next action |
-| [fpoc-fit](.agents/skills/fpoc-fit/SKILL.md) | Check SDK support, board, package, mux, clocks and shared resources | A supported seed and unresolved hardware questions |
-| [fpoc-firmware](.agents/skills/fpoc-firmware/SKILL.md) | Adapt drivers, preserve initialization and build incrementally | Editable firmware, ELF and logs |
-| [fpoc-debug](.agents/skills/fpoc-debug/SKILL.md) | Isolate the first failure in a build, boot path, fault or peripheral | A focused diagnostic and a verification step |
+| [fpoc-installer](.agents/skills/fpoc-installer/SKILL.md) | Check dependencies and set up the approved tools | A configured toolkit and a list of what is left |
+| [nxp-fpoc](.agents/skills/nxp-fpoc/SKILL.md) | Start or resume a request and choose the next skill | Project goal, target and next action |
+| [fpoc-fit](.agents/skills/fpoc-fit/SKILL.md) | Check SDK support, board, package, pin mux, clocks and shared resources | A supported starting example and open hardware questions |
+| [fpoc-firmware](.agents/skills/fpoc-firmware/SKILL.md) | Adapt drivers, keep initialization intact and build step by step | Editable firmware, ELF and logs |
+| [fpoc-debug](.agents/skills/fpoc-debug/SKILL.md) | Find the first failure in a build, boot, fault or peripheral | A focused diagnosis and a check that the fix works |
 
-### Board Migrator MCP integrations
+### Optional MCP integrations
 
-The firmware skills invoke the workbench CLI directly. The optional integrations follow section 5 of the Board Migrator 1.0.0 installation guide. Use the following servers only when available and authorized.
+The skills call the CLI directly. These Board Migrator integrations add more when they are available and authorized. None is needed for local builds.
 
 | Server | Role | How it becomes available |
 | --- | --- | --- |
-| `chipdocs` | Verify NXP documentation and hardware facts | Per-user OAuth at the shared NXP endpoint in [.codex/config.toml](.codex/config.toml) or [.mcp.json](.mcp.json) |
-| `mcuxpresso-tools` | Discover SDKs, toolchains and examples, inspect linker scripts and images | MCUXpresso for VS Code in a client that exposes its tools |
-| `jlink` | Authorized probe access, flash verification and runtime debugging | J-Link MCP extension or its installed Node.js entry point, with a supported probe backend |
+| `chipdocs` | Check NXP documentation and hardware facts | Personal sign-in at the shared NXP endpoint in [.mcp.json](.mcp.json) or [.codex/config.toml](.codex/config.toml) |
+| `mcuxpresso-tools` | Find SDKs, toolchains and examples, inspect linker scripts and images | MCUXpresso for VS Code, in an agent that exposes its tools |
+| `jlink` | Program, verify and debug with your authorization | The J-Link MCP extension and a supported probe |
 
-See [installation and client setup](docs/SETUP.md#board-migrator-mcp-integrations) for host-specific configuration. All three are optional for local firmware builds. Pin and clock generation uses Board Migrator's local script and Config Tools. The build calls west directly so diagnostics stay in the project log.
+See [client setup](docs/SETUP.md#board-migrator-mcp-integrations) for details.
 
 ### How a build is checked
 
-| Stage | Implementation | What it verifies |
+| Stage | Code | What it verifies |
 | --- | --- | --- |
-| Discover | [catalog.py](fpoc/catalog.py), [environment.py](fpoc/environment.py) | Local paths and cached example metadata under `.fpoc/` |
-| Specify | [project.py](fpoc/project.py) | Typed brief, unique roles, project naming and input fingerprint |
-| Check the port | [board.py](fpoc/board.py), [nxp.py](fpoc/nxp.py), [_vendor.py](fpoc/_vendor.py) | SDK board, literal PinMux calls, resource conflicts and any requested NXP database checks |
-| Attach SDK | [sdk.py](fpoc/sdk.py) | Validate the west workspace, release and board port and record the SDK reference |
-| Seed | [seeds.py](fpoc/seeds.py) | Supported example layout, source license marker and separate application directory |
-| Compile | [build.py](fpoc/build.py) | Toolchain, actual board C sources in compile_commands.json and hashes of reviewed headers and ELF |
+| Discover | [catalog.py](fpoc/catalog.py), [environment.py](fpoc/environment.py) | Local paths and cached example metadata in `.fpoc/` |
+| Specify | [project.py](fpoc/project.py) | Typed brief, unique roles, project name and input fingerprint |
+| Check the port | [board.py](fpoc/board.py), [nxp.py](fpoc/nxp.py), [_vendor.py](fpoc/_vendor.py) | SDK board, literal pin mux calls, resource conflicts and NXP database checks |
+| Attach SDK | [sdk.py](fpoc/sdk.py) | West workspace, release and board port, recorded in `sdk.json` |
+| Seed | [seeds.py](fpoc/seeds.py) | Supported example layout, license marker and a separate application folder |
+| Compile | [build.py](fpoc/build.py) | Toolchain, board sources actually compiled, and hashes of reviewed headers and ELF |
 | Resume | [evidence.py](fpoc/evidence.py) | Latest recorded inputs, image identity and optional serial evidence |
 
-**Keeping context small.** The catalog caches SDK metadata. Search for two or three candidates, inspect one pad or one function at a time, and keep full compiler logs on disk. Put routing decisions, source references and the next open question in a short project NOTES.md. Resume from the brief and status instead of loading the SDK or the full conversation. Token savings depend on the task and agent.
-
-## Describe a new project
-
-Create a `briefs/` directory and save the following as `briefs/uart-demo.json`. This is a complete brief for the same SDK port with a fresh project name.
-
-```json
-{
-  "name": "uart-demo",
-  "goal": "Echo each received byte on the MCU-Link serial connection.",
-  "sdk": "26.09.00",
-  "targets": [{
-    "role": "main",
-    "board": "frdmmcxn947@cm33_core0",
-    "board_name": "FRDM-MCXN947",
-    "config": "debug",
-    "seed": "driver_examples/lpuart/polling",
-    "package_id": "MCXN947VDF",
-    "resources": {"VCOM": ["LPUART4", "P1_8", "P1_9"]},
-    "seed_pins": {"P1_8": "ALT2", "P1_9": "ALT2"}
-  }],
-  "wiring": "On-board MCU-Link VCOM only."
-}
-```
-
-| Field | How to choose it |
-| --- | --- |
-| name, role | Short lowercase identifiers. Use a unique role for each physical board in the project. |
-| sdk, board, config | Match the installed release, exact SDK board identifier, core suffix and supported Arm GCC memory configuration. |
-| board_name, package_id | Compare with BOARD_NAME and the SDK pin configuration. Check the real board variant independently. |
-| seed | Use the example directory relative to SDK examples/. The default starter uses the hello_world board port. |
-| resources | Assign exclusive pads, peripheral instances, DMA channels and timers to their owners. Include the debug console. |
-| seed_pins | Specify literal settings expected in the SDK example. These assertions do not reroute signals. |
-| revision, review | Record actual hardware revision, schematic sheet and jumper or link decisions on the target after inspection. |
-| nxp | Optionally require exact part, peripheral signals, clock targets or direct net endpoints. See the [checked example](examples/mcx-checked.json). |
-
-```sh
-uv run --locked fpoc check briefs/uart-demo.json --sdk "PATH"
-uv run --locked fpoc init briefs/uart-demo.json --sdk "PATH"
-uv run --locked fpoc build uart-demo
-uv run --locked fpoc status uart-demo
-```
-
-After init the active brief is **output/uart-demo/brief.json**. Keep the original as a template. Change the goal and implement the behavior in the project source. The goal field describes the intended behavior to the agent. The CLI alone copies or creates a starter. Changing the seed after init does not regenerate firmware. Use a new name when switching board ports.
-
-Automatic import supports selected single-C-file BSD-3-Clause driver examples with a recognized CMake pattern. For complex middleware, multicore startup or a custom PCB, start with a working port and integrate the additional code explicitly. Inspect the full schema with `uv run --locked fpoc schema`.
-
-### Workspace layout
-
-```text
-FPOC-Workbench/
-├── START-HERE.md          Three messages for the coding agent
-├── run.py                 Local CLI after dependency setup
-├── AGENTS.md              Shared instructions
-├── install.py             Portable setup and agent export
-├── vendor/                Verified components, licenses and file manifest
-│   ├── installer/         NXP probes and installation guidance
-│   ├── pin-clock-config/  Generator, validators, device data and templates
-│   └── board-inputs/      Schematic, BOM and netlist parsers
-├── .agents/skills/        Five shared skills and their descriptors
-├── .verorules/skills/     Vero Coder project skills
-├── .codex/config.toml     Optional ChipDocs endpoint for Codex
-├── .mcp.json              ChipDocs endpoint for compatible clients
-├── fpoc/                  Python commands, board checks and C starters
-├── examples/              Reusable project briefs
-├── docs/                  Installation and client setup guides
-├── .fpoc/                 Local tool paths and indexes
-├── briefs/                Local project requests
-└── output/uart-demo/
-    ├── brief.json         Active project specification
-    ├── firmware/main/     Editable C and build configuration
-    ├── generated/main/    Optional Config Tools candidate
-    └── build/             main.elf, main.log and build.json
-```
-
-The last three top-level directories are local and ignored by Git. Back up projects independently before replacing a workspace.
-
-## Advanced guides on GitHub
-
-- [Pin, clock and wiring checks, Config Tools and the RT1170 display example](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/ADVANCED.md)
-- [RT1170 hardware bring-up and preview](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/RT1170.md)
-- [Bench evidence and firmware handoff](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/BENCH.md)
+**Keeping the context small.** The CLI caches SDK metadata and keeps full compiler logs on disk. The agent looks up one pad or one function at a time and resumes from the brief and `status`, not from the whole SDK or conversation. This saves tokens. How much depends on the task and the agent.
 
 ## Troubleshooting
 
-| Symptom | Next check |
+| Problem | What to check |
 | --- | --- |
-| No skills or CLI commands | Open the folder containing pyproject.toml. Confirm workspace trust and that the client can find uv. Run the CLI smoke test again. |
-| SDK not found or wrong version | Run setup again. Check environment overrides and the MCUX_VERSION file. |
-| Search finds metadata only | Check local_cmake. Install the relevant SDK example, device and component repositories and rerun index. |
-| Wrong board or core | Verify EVK, EVKB or EVKC and use the full target returned by find. Check the selected Arm GCC configuration. |
-| Project already exists | Resume with status and edit output/NAME. Use a new name for a separate experiment. |
-| Build failed | Open output/NAME/build/ROLE.log at the first compiler or linker error. Verify the SDK example independently. |
-| Build is stale | Review changes to the brief, application, SDK port or ELF, then rebuild. |
-| NXP data missing | Run fpoc nxp. Restore vendor/ from a clean release if verification fails. For live generation, verify the matching Config Tools data cache. |
-| Schematic excerpt missing | Install pdftotext for cite, check physical page numbers and inspect scanned drawings visually. |
+| Checksum does not match | Download the ZIP and the `.sha256` file again from the release page. |
+| The agent does not see the skills | Open the folder that contains `AGENTS.md`, not its parent. Trust the workspace and reload. Repeat Part 1, step 5. |
+| No CLI commands | Open the folder with `pyproject.toml`. Check that Python 3.11+ is installed. Run the [smoke test](#smoke-test). |
+| SDK not found or wrong version | Run the installer or `setup` again. Check environment variables and the SDK's `MCUX_VERSION` file. |
+| Search finds metadata only | Check `local_cmake`. Install the missing SDK example, device and component repositories, then run `index`. |
+| Wrong board or core | Check EVK, EVKB or EVKC on the board label. Use the full target returned by `find`. |
+| Project already exists | Resume it with `status`. Use a new name for a separate experiment. |
+| Build failed | Open `logs/ROLE.log` (or `output/NAME/build/ROLE.log` for older projects) at the first error. |
+| Build is stale | Something changed: the brief, firmware, SDK, `hardware.yaml` or ELF. Review it and rebuild. |
+| NXP data missing | Run `nxp`. If verification fails, restore `vendor/` from a clean copy of the same release. |
+| Schematic text missing | Install `pdftotext`, check the page numbers and look at scanned drawings yourself. |
+
+More help: [manual installation](docs/INSTALL.md), [agent setup](docs/CLIENTS.md), [workspace guide](docs/WORKSPACES.md) and [validation history](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/VALIDATION.md).
 
 ## Maintenance and data handling
 
-Use an approved agent and only approved document roots. A client may forward local tool results to its model. Keep credentials, customer code, board files, probe identities and backups outside the distributed package. Selected NXP scripts and data are included under the NXP terms. SDKs, compilers, Config Tools processor models, and customer schematics are provided separately.
+Use an approved agent and only approved document folders. An agent may send local tool results to its model. Keep credentials, customer code, board files, probe identities and backups outside the toolkit. The selected NXP scripts and data are included under the NXP terms. SDKs, compilers, Config Tools processor data and customer schematics are provided separately.
 
-To upgrade, extract into a fresh directory, register local paths and check a copy of the active project before retiring the previous workspace. The release ZIP contains the firmware workflow, examples, setup guides and required NXP files. Developer tests, fixtures and packaging tools live in the [GitHub source tree](https://github.com/dgex/NXP_FPOC_Tool/tree/main/FPOC). From the Git checkout, run the following in `FPOC/` to test changes and rebuild the ZIP.
+**To upgrade,** extract the new ZIP into a fresh folder and repeat Part 1. Back up your projects, then point each project at the new toolkit by updating the engine path in its `.fpoc/workspace.json`. Check one project with `status` and a build before you retire the old toolkit.
+
+**For developers,** tests, fixtures and packaging tools live in the [GitHub source tree](https://github.com/dgex/NXP_FPOC_Tool/tree/main/FPOC). From a Git checkout, run these in `FPOC/` to test changes and rebuild the ZIP:
 
 ```sh
 uv run --locked --dev pytest -q
@@ -404,6 +632,8 @@ uv run --locked --dev ruff check fpoc tests tools
 uv run --locked python tools/package.py
 ```
 
-The builder writes a ZIP and SHA-256 file to `dist/`. Update [the file list](https://github.com/dgex/NXP_FPOC_Tool/blob/main/FPOC/tools/package-files.txt) when adding distributable files. SDK-specific tests skip when the SDK is unavailable. Preserve the NXP notice, agreement, addendum and software inventory with every copy. Optional serial validation and individual firmware handoff use [separate commands](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/BENCH.md).
+The builder writes the ZIP and its SHA-256 file to `dist/`. Add new distributable files to [the file list](https://github.com/dgex/NXP_FPOC_Tool/blob/main/FPOC/tools/package-files.txt). SDK-specific tests are skipped when no SDK is available. Keep the NXP notice, agreement, addendum and software inventory with every copy.
+
+Advanced guides on GitHub: [pin, clock and wiring checks](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/ADVANCED.md) · [RT1170 bring-up](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/RT1170.md) · [bench evidence and handoff](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/BENCH.md)
 
 The design draws on [NXP Board Migrator](https://community.nxp.com/t5/Agentic-AI-Development/Getting-Started-with-Board-Migrator-Port-Your-Firmware-to-an-NXP/ta-p/2434886/jump-to/first-unread-message) and the [FRDM-MCXN947 UART routing example](https://github.com/dgex/FPOC_Benchmark/blob/main/docs/UART_PIN_ROUTE.md). This is an independent FAE workbench.
