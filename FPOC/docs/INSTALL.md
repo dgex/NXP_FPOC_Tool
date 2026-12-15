@@ -1,4 +1,4 @@
-# Install FPOC Workbench 0.11.1 and build your first application
+# Install FPOC Workbench 0.12.0 and build your first application
 
 ## Install with a coding agent
 
@@ -11,7 +11,7 @@ Follow the manual steps 1–7 on a development computer. The first example build
 ## 1. Download and extract the package
 
 1. Review [the NXP notice](../NXP-NOTICE.md) and its license links before proceeding.
-2. Open [the 0.11.1 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.11.1) and select **FPOC-Workbench-0.11.1.zip** under Assets. The automatic GitHub source archives contain the repository checkout.
+2. Open [the 0.12.0 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.12.0) and select **FPOC-Workbench-0.12.0.zip** under Assets. The automatic GitHub source archives contain the repository checkout.
 3. Extract once into a short, writable location such as `C:/NXP/FPOC-Workbench` or `~/FPOC-Workbench`. Keep hidden directories. The selected NXP components are ready in `vendor/`. No Board Migrator download or installation is required.
 4. Open the folder containing **install.py**, **pyproject.toml** and **AGENTS.md** in your approved client. Open a terminal in that location. For a Git checkout, use the `FPOC/` subfolder.
 
@@ -37,7 +37,7 @@ For Vero Coder the five skills are in `.verorules/skills/`. GitHub Copilot and C
 
 ## 4. Preview the setup
 
-For automatic selection the agent runs `python -B install.py --auto --agent vero` (or the appropriate client name). If no SDK is found it proposes downloading the SDK. On Windows it selects missing build tools. Optional debugging and configuration tools remain separate. After approval it repeats the command with `--apply`. If uv is missing, the installer uses a private copy in .local/fpoc-bootstrap. Firmware commands then work with `python run.py doctor` and `python run.py build NAME`. To review a manual setup instead, run the following.
+For automatic selection the agent runs `python -B install.py --auto --agent vero` (or the appropriate client name). If no SDK is found it proposes downloading the SDK. On Windows it selects missing build tools. Flash and debug tools (Node.js, SEGGER J-Link and the jlink MCP extension) are added when you plan hardware tests, because the agent programs and debugs a board only through the `jlink` MCP server. Configuration tools remain optional. After approval it repeats the command with `--apply`. If uv is missing, the installer uses a private copy in .local/fpoc-bootstrap. Firmware commands then work with `python run.py doctor` and `python run.py build NAME`. To review a manual setup instead, run the following.
 
 ```sh
 python -B install.py
@@ -62,14 +62,14 @@ python -B install.py --sdk "/path/to/sdk" --apply
 
 The program reuses saved FPOC paths, an existing west on PATH and an available Arm GNU compiler. If a west environment is missing, it creates a separate one and installs the selected SDK's scripts/requirements-base.txt. Only use an SDK you trust. If a different environment variable overrides your selection, resolve it before retrying.
 
-**New Windows machine.** First compare the plan with the tools your company already supplies. To request all missing Windows packages, a fresh SDK and the project J-Link connection, run the following from PowerShell.
+**New Windows machine.** First compare the plan with the tools your company already supplies. To request all missing Windows packages, including Node.js, SEGGER J-Link and the J-Link MCP extension, and a fresh SDK, run the following from PowerShell.
 
 ```powershell
-python -B install.py --windows-tools all --fetch-sdk --configure-jlink
-python -B install.py --windows-tools all --fetch-sdk --configure-jlink --apply
+python -B install.py --windows-tools all --fetch-sdk
+python -B install.py --windows-tools all --fetch-sdk --apply
 ```
 
-You can narrow the Windows selection, for example `--windows-tools build config`. Omit `--configure-jlink` if the host already exposes J-Link. For an existing workspace substitute `--sdk C:/NXP/sdk` for `--fetch-sdk`. A launch may pause for a reload. Restart the indicated client or terminal and rerun the command to recheck the machine. Review failed checks before retrying.
+You can narrow the Windows selection, for example `--windows-tools build config`. Vero Coder and GitHub Copilot get the `jlink` server from the VS Code extension. Then complete the [J-Link setup](SETUP.md#jlink), including the `jlinkMcp.jlink.installDir` setting for a versioned J-Link folder. Add `--configure-jlink` only for agents outside VS Code, such as Codex. For an existing workspace substitute `--sdk C:/NXP/sdk` for `--fetch-sdk`. A launch may pause for a reload. Restart the indicated client or terminal and rerun the command to recheck the machine. Review failed checks before retrying.
 
 | Selection | Windows action for a missing component |
 | --- | --- |
@@ -83,7 +83,7 @@ You can narrow the Windows selection, for example `--windows-tools build config`
 
 The NXP installer runs one package at a time. The wrapper checks the component exit codes in each installation dump. If another instance is open, close its window before retrying. If a Node.js installation window is still open, finish it and rerun the preview before requesting another install.
 
-**New Linux or macOS workspace.** NXP's system-tool installation workflow supports Windows. Use approved packages for [Git](https://git-scm.com/downloads), [CMake](https://cmake.org/download/), [Ninja](https://github.com/ninja-build/ninja/releases) and [Arm GNU](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads). For optional debugging use [Node.js](https://nodejs.org/en/download) and [SEGGER](https://www.segger.com/downloads/jlink/). Then request FPOC workspace setup separately.
+**New Linux or macOS workspace.** NXP's system-tool installation workflow supports Windows. Use approved packages for [Git](https://git-scm.com/downloads), [CMake](https://cmake.org/download/), [Ninja](https://github.com/ninja-build/ninja/releases) and [Arm GNU](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads). Before any hardware test, install [Node.js](https://nodejs.org/en/download) 18+, [SEGGER J-Link](https://www.segger.com/downloads/jlink/) and the J-Link MCP extension (`code --install-extension Klievan.jlink-mcp`) for the required `jlink` MCP server. See the [J-Link setup](SETUP.md#jlink). Then request FPOC workspace setup separately.
 
 ```sh
 python3 -B install.py --fetch-sdk --armgcc /opt/arm-gnu
@@ -96,8 +96,8 @@ python3 -B install.py --fetch-sdk --armgcc /opt/arm-gnu --apply
 - The optional SDK download uses [the v26.09.00 manifest](https://github.com/nxp-mcuxpresso/mcuxsdk-manifests/tree/v26.09.00) and verifies the manifest commit before west updates core, CMSIS, components, MCX and RT devices, and SDK examples. These repositories can take several minutes and multiple gigabytes. Additional middleware may be required for other projects.
 - New SDK files go under `.local/fpoc-sdk/`. The isolated SDK Python environment lives in `.local/fpoc-west/`. An existing SDK is never overwritten. The SDK index and local paths reside in `.fpoc/`.
 - Project settings already point to ChipDocs. Sign in personally in the host when authorized. Codex users can run `codex mcp login chipdocs`. The installer cannot complete OAuth for you. The VS Code extension supplies `mcuxpresso-tools` only to compatible clients. Installing an extension does not guarantee that an independent Codex process sees its tools.
-- With `--configure-jlink`, FPOC checks the installed extension version and Node.js path, finds standalone.js, and appends a missing J-Link entry to `.codex/config.toml` for `--agent codex` or `.mcp.json` for compatible JSON clients. A detected Windows SEGGER location is passed to the server. Existing entries are preserved, conflicting entries stop setup, and changed settings have a backup under `.fpoc/`. Keep machine-specific changes out of Git. Reopen the client to load changes. See [client setup](SETUP.md#board-migrator-mcp-integrations) for nonstandard extension paths.
-- NXP Config Tools may still need [processor and board data](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.1/FPOC/docs/NXP.md#working-offline) for the exact version. The setup does not download private documents or contact a probe.
+- Vero Coder and GitHub Copilot use the `jlink` server registered by the VS Code extension. For agents outside VS Code, with `--configure-jlink`, FPOC checks the installed extension version and Node.js path, finds standalone.js, and appends a missing J-Link entry to `.codex/config.toml` for `--agent codex` or `.mcp.json` for compatible JSON clients. A detected Windows SEGGER location is passed to the server. Existing entries are preserved, conflicting entries stop setup, and changed settings have a backup under `.fpoc/`. Keep machine-specific changes out of Git. Reopen the client to load changes. See [client setup](SETUP.md#board-migrator-mcp-integrations) for nonstandard extension paths.
+- NXP Config Tools may still need [processor and board data](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/NXP.md#working-offline) for the exact version. The setup does not download private documents or contact a probe.
 
 ## 6. Verify the installation
 
@@ -136,6 +136,6 @@ uv run --locked fpoc build rt1170-checked
 uv run --locked fpoc status rt1170-checked
 ```
 
-The image is `output/rt1170-checked/build/display.elf`. See [display bring-up](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.1/FPOC/docs/RT1170.md) before any authorized hardware operation.
+The image is `output/rt1170-checked/build/display.elf`. See [display bring-up](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/RT1170.md) before any authorized hardware operation.
 
 Run init only once per project. On subsequent runs use status, edit the existing project and build again. If a build fails, inspect the first error in `output/NAME/build/ROLE.log`. For missing dependencies, rerun the preview. For a checksum error, restore the vendor directory from the same release. See [troubleshooting](../README.md#troubleshooting) for more help.

@@ -24,13 +24,13 @@ Configure replaces ignored `.fpoc/paths.json` and refreshes the index. Omit opti
 
 ## Board Migrator MCP integrations
 
-The workbench uses the three integrations listed in the Board Migrator 1.0.0 package under `docs/installation_guide.md`, section 5. Its `docs/ARCHITECTURE.md` shows the same three names. The skills run local checks and builds through `uv run --locked fpoc`. No Python MCP server runs in this workspace.
+The workbench uses the three integrations listed in the Board Migrator 1.0.0 package under `docs/installation_guide.md`, section 5. As in Board Migrator, `chipdocs` and `mcuxpresso-tools` are recommended and `jlink` is required for flash and debug. Its `docs/ARCHITECTURE.md` shows the same three names. The skills run local checks and builds through `uv run --locked fpoc`. No Python MCP server runs in this workspace.
 
 For the firmware workflow, run `uv run --locked fpoc doctor`, then use `find`, `cite`, `pin`, `trace`, `check`, `init`, `build` and `status` as described in the [tutorial](../README.md). Run commands from the workbench directory. For another working directory use `uv --directory /absolute/path/to/FPOC-Workbench run --locked fpoc doctor`.
 
 ### chipdocs
 
-This is the only shared service address in the distribution. Use the project-level Codex TOML or the MCP JSON for compatible clients. See [agent profiles](CLIENTS.md). Follow [NXP data and ChipDocs sign-in](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.1/FPOC/docs/NXP.md#chipdocs) when remote lookup is authorized. If unavailable, use approved local documentation and record which facts remain unverified.
+This is the only shared service address in the distribution. Use the project-level Codex TOML or the MCP JSON for compatible clients. See [agent profiles](CLIENTS.md). Follow [NXP data and ChipDocs sign-in](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/NXP.md#chipdocs) when remote lookup is authorized. If unavailable, use approved local documentation and record which facts remain unverified.
 
 ### mcuxpresso-tools
 
@@ -38,7 +38,23 @@ Enable MCUXpresso for VS Code from [NXP Semiconductors](https://marketplace.visu
 
 ### jlink
 
-For authorized probe work, Board Migrator references the [J-Link MCP extension](https://marketplace.visualstudio.com/items?itemName=Klievan.jlink-mcp) and its [source](https://github.com/klievan/jlink-mcp). Install the approved extension, Node.js and required probe backend separately. If the host already provides `jlink`, use that entry. For manual registration, verify the actual installed extension directory and use the following TOML in your personal Codex settings. Replace the example path first.
+As in Board Migrator, the `jlink` MCP server is required for any flash, reset or runtime debug, and the agent has no other path to the board. It is not needed to install, check or build. FPOC uses the [J-Link MCP extension](https://marketplace.visualstudio.com/items?itemName=Klievan.jlink-mcp) ([source](https://github.com/klievan/jlink-mcp)).
+
+**VS Code agents (Vero Coder and GitHub Copilot).** The extension registers `jlink` inside VS Code, so these agents need no MCP settings file. Do not add `--configure-jlink` for them: a second entry is not needed and breaks when the extension updates.
+
+1. Install [Node.js](https://nodejs.org/en/download) 18 or newer and the [SEGGER J-Link software](https://www.segger.com/downloads/jlink/). On Windows the MCUXpresso Installer can supply J-Link (`--windows-tools segger node`).
+2. Install the extension from the Marketplace or with `code --install-extension Klievan.jlink-mcp` (`--windows-tools jlink` on Windows).
+3. If J-Link is installed in a versioned folder such as `C:\Program Files\SEGGER\JLink_V<version>`, the extension does not find it by itself. Set the VS Code user setting `jlinkMcp.jlink.installDir` to the newest such folder. fpoc-installer can add this one key after your approval, with a backup of `settings.json`.
+
+   ```json
+   "jlinkMcp.jlink.installDir": "C:\\Program Files\\SEGGER\\JLink_V<version>"
+   ```
+
+4. Reload the VS Code window. Ask the agent to list its `jlink` tools and run `check_setup`. It reports the J-Link software, the connected probe and the target device. The agent sets the device per project with `set_device`.
+
+**Probe types.** The default backend drives SEGGER J-Link, J-Link OB and J-Link EDU probes. MCU-Link, CMSIS-DAP and ST-Link probes use the server's OpenOCD backend (`PROBE_TYPE=openocd`), which needs OpenOCD, is marked beta and has no RTT. For full support, use a SEGGER probe or MCU-Link with J-Link firmware.
+
+**Agents outside VS Code (for example Codex).** Install the extension and Node.js as above, then run the installer with `--configure-jlink`. It finds the installed extension version, its `standalone.js` and Node.js, and adds a `jlink` entry to `.codex/config.toml` for `--agent codex` or `.mcp.json` for other JSON clients. A detected SEGGER folder is passed as `JLINK_INSTALL_DIR`. For a manual Codex entry, check the installed extension folder and replace the example path:
 
 ```toml
 [mcp_servers.jlink]
@@ -47,7 +63,7 @@ args = ["/absolute/path/to/klievan.jlink-mcp-VERSION/out/mcp/standalone.js"]
 required = false
 ```
 
-The path may change after extension upgrades. The SEGGER backend may also need `JLINK_INSTALL_DIR` pointing to the installed software. Verify the intended board, probe serial and authorization before connecting, resetting or writing flash. The extension is optional for building.
+The path changes after extension updates, so rerun `--configure-jlink` after an update. Keep `required = false` so that build-only sessions still start when the server is unavailable. Verify the intended board, probe serial and authorization before connecting, resetting or writing flash.
 
 ### Upgrade from v0.3.0
 

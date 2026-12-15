@@ -47,10 +47,11 @@ def external_text(workspace, source):
         target = match[1]
         if "://" in target or target.startswith("#"):
             return match[0]
+        target, hash_, fragment = target.partition("#")
         path = (source.parent / target).resolve()
         if not path.is_relative_to(workspace) or not path.is_file():
-            raise ValueError(f"Unresolved instruction link: {target}")
-        return "](" + path.as_uri() + ")"
+            raise ValueError(f"Unresolved instruction link: {match[1]}")
+        return "](" + path.as_uri() + hash_ + fragment + ")"
 
     body = re.sub(r"\]\(([^)]+)\)", link, body)
     return (

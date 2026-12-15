@@ -1,6 +1,6 @@
 # Choose an AI agent
 
-Extract **FPOC-Workbench-0.11.1.zip** and open the folder containing `install.py`. The package includes five skills, portable instructions, the local CLI and selected NXP components. Read the [NXP notice](../NXP-NOTICE.md) before use. Choose an approved client with workspace access. The command line can also run independently.
+Extract **FPOC-Workbench-0.12.0.zip** and open the folder containing `install.py`. The package includes five skills, portable instructions, the local CLI and selected NXP components. Read the [NXP notice](../NXP-NOTICE.md) before use. Choose an approved client with workspace access. The command line can also run independently.
 
 Use [the three prompts](../START-HERE.md) in order. The first verifies or installs only workspace skills. The second runs fpoc-installer. The third starts nxp-fpoc. If your host does not recognize a skill name, ask it to read the corresponding SKILL.md file directly.
 
@@ -73,6 +73,6 @@ These examples use the workbench as the base for relative paths. Keep it in plac
 
 The package includes the shared ChipDocs endpoint in .mcp.json for compatible clients and .codex/config.toml for Codex. See [VS Code's MCP configuration guide](https://code.visualstudio.com/docs/agent-customization/migrate-customizations) for client differences. Follow your host's sign-in workflow. Where project MCP settings are unsupported, configure the endpoint using approved client settings or keep the workflow local.
 
-For `--configure-jlink` the Codex profile uses TOML and the other profiles use the workspace .mcp.json format. Only select this option if your client supports that format. MCUXpresso tools depend on the VS Code extension and host. See [connection details](SETUP.md#board-migrator-mcp-integrations). No custom FPOC MCP server is required.
+Vero Coder and GitHub Copilot in VS Code get the `jlink` server from the J-Link MCP extension and need no `--configure-jlink`. See the [J-Link setup](SETUP.md#jlink). For agents outside VS Code, `--configure-jlink` writes TOML for the Codex profile and the workspace .mcp.json format for the other profiles. Only select it if your client supports that format. MCUXpresso tools depend on the VS Code extension and host. See [connection details](SETUP.md#board-migrator-mcp-integrations). No custom FPOC MCP server is required.
 
 Do not upload the packaged NXP source, local SDK, schematics, customer firmware or personal credentials to an unapproved service. Keep agent context small by using `fpoc find`, `pin`, `trace`, `cite` and `check` for focused answers.

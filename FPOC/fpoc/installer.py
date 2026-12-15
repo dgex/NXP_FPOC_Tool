@@ -391,6 +391,12 @@ def print_plan(report, sdk, west, arm, windows, options):
     if options.configure_jlink:
         target = ".codex/config.toml" if options.agent == "codex" else ".mcp.json"
         print(f"  Add verified J-Link launch settings to {target} if missing.")
+    else:
+        print(
+            "  Flash and debug: the jlink MCP server is required before any hardware test."
+            " In VS Code (Vero Coder, GitHub Copilot) install Node.js 18+, SEGGER J-Link and"
+            " the Klievan.jlink-mcp extension. Other agents: add --configure-jlink."
+        )
 
 
 def ensure_uv():
@@ -447,7 +453,9 @@ def main(argv=None):
         help="Select missing Windows components, or all",
     )
     parser.add_argument(
-        "--configure-jlink", action="store_true", help="Add project J-Link settings after discovery"
+        "--configure-jlink",
+        action="store_true",
+        help="Register the J-Link MCP server for agents outside VS Code",
     )
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--sdk", type=Path, help="Trusted existing SDK workspace")
@@ -598,6 +606,10 @@ def main(argv=None):
         configure_json()
     print("Outstanding NXP checks:", ", ".join(final["build"] + final["missing"]) or "none")
     print("Verify MCP availability in the client. ChipDocs sign-in is personal.")
+    print(
+        "The jlink MCP server is required before any flash, reset or runtime debug."
+        " Reload VS Code and ask the agent to run check_setup. See docs/SETUP.md#jlink."
+    )
     if (
         not sdk
         or final["build"]

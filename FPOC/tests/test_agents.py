@@ -31,6 +31,7 @@ def test_agent_export_and_conflict(tmp_path, monkeypatch):
     exported = skills / "nxp-fpoc/SKILL.md"
     assert exported.read_text("utf8").startswith("---\nname: nxp-fpoc")
     assert (ROOT / ".agents/skills/fpoc-fit/SKILL.md").as_uri() in exported.read_text("utf8")
+    assert (ROOT / "docs/SETUP.md").as_uri() + "#jlink" in exported.read_text("utf8")
     exported.write_text("user edits")
     with pytest.raises(ValueError, match="differ"):
         agents.prepare("generic", skills, tmp_path / "new.md", apply=True)

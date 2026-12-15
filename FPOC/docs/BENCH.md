@@ -17,7 +17,7 @@ To demonstrate a timing claim, define the timestamp points and sample set in the
 ## Bench procedure
 
 1. Record actual board revision and resource review in the generated brief. Include schematic references and check console ownership. Rebuild. Match the ELF hashes in build/build.json. Use one operator per project and close conflicting serial terminals.
-2. Identify the probe, power, boot mode, flash algorithm and board/core. With authorization, program each image through the approved debugger. Verify flash and confirm the correct VCOM with `uv run --locked fpoc ports`.
+2. Identify the probe, power, boot mode, flash algorithm and board/core. With authorization, the agent programs each image through the `jlink` MCP server, its only path to the board. Verify flash and confirm the correct VCOM with `uv run --locked fpoc ports`.
 3. After verifying the images, run the relevant capture command with the actual port and operator alias. Reset or trigger after the port opens. Opening a serial port can affect DTR/RTS. The passive command does not transmit test data.
 
 ```sh

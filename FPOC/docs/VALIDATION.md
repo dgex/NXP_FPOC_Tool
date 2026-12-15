@@ -57,6 +57,10 @@ The tests exercise the CLI with a temporary SDK fixture, the project MCP configu
 
 The index recognized 1,812 example.yml files and skipped 221 files without usable board mappings or parseable metadata in the validation checkout. Use `uv run --locked fpoc find frdmmcxn947 "lpuart edma" --limit 1` to reproduce the context-size example. The CLI response was measured with wc -c and compared with examples/driver_examples/lpuart/edma_transfer/example.yml. This is a single query, with no measurement of billed tokens or end-to-end savings.
 
+## J-Link MCP extension in VS Code agents, December 2026
+
+On the maintainer's work laptop, with the Klievan.jlink-mcp VS Code extension installed, both Vero Coder and GitHub Copilot listed the `jlink` tools without a separate MCP settings entry. This was reported by the user and was not repeated in the automated tests. Flashing through the server from these agents has not been recorded here.
+
 ## RT1170 hardware run on 13 December 2026
 
 The EVKB M7 and RK055MHD091 test used SDK 26.09.00 with the 64 MB QuadSPI flash algorithm, pyOCD 0.47.0 and MCU-Link CMSIS-DAP. The flash readback matched the 45,764-byte application image. After a physical reset the operator confirmed the visible card and running counter. A live diagnostic recording at 115200 8N1 contained panel_init 1 and vblank counts 120, 240 and 360. Two subsequent reads gave 1560 and 1680. Only the first three counts are in the measurement window. This validates basic display bring-up. It does not establish refresh rate or touch performance.

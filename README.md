@@ -1,6 +1,6 @@
 # NXP FPOC Tool: FPOC Workbench for MCX and i.MX RT
 
-[Download the ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.11.1/FPOC-Workbench-0.11.1.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.11.1) · [Install](#part-1-install-the-workbench-once-per-computer) · [Create a project](#part-2-create-and-build-your-first-fpoc) · [CLI reference](#use-the-cli-without-an-agent) · [Architecture](#architecture) · [Troubleshooting](#troubleshooting)
+[Download the ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.12.0/FPOC-Workbench-0.12.0.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.12.0) · [Install](#part-1-install-the-workbench-once-per-computer) · [Create a project](#part-2-create-and-build-your-first-fpoc) · [CLI reference](#use-the-cli-without-an-agent) · [Architecture](#architecture) · [Troubleshooting](#troubleshooting)
 
 **FPOC Workbench helps field application engineers turn a customer use case into a checked firmware build on an NXP evaluation kit, such as an EVK or FRDM board.** FPOC stands for fast proof of concept. You describe the demo to an AI coding agent. The agent picks a starting example from the MCUXpresso SDK and adapts it. A local command-line tool checks the board, pins and clocks, builds the firmware and records what was built.
 
@@ -62,7 +62,8 @@ The agent decides. The CLI checks and records. Nothing is installed, and no boar
 | Python 3.11 or newer | Check with `python --version` (or `python3 --version`). |
 | A coding agent with file and terminal access | GitHub Copilot, Vero Coder, Codex, Claude Code or Gemini CLI. See [agent setup](FPOC/docs/CLIENTS.md). |
 | Disk space and network | About 2 GiB for the MCX and i.MX RT SDK subset, plus room for builds. First-time setup downloads files. |
-| An NXP evaluation kit | Only for the final test. You can install, check and build without a board, probe, ChipDocs login or Config Tools. |
+| An NXP evaluation kit and its probe | Only for the final test. You can install, check and build without a board, probe, ChipDocs login or Config Tools. |
+| For hardware tests: the J-Link MCP setup | The agent programs and debugs the EVK only through the **jlink MCP server**. It needs [Node.js](https://nodejs.org/en/download) 18 or newer, the [SEGGER J-Link software](https://www.segger.com/downloads/jlink/) and the [J-Link MCP extension](https://marketplace.visualstudio.com/items?itemName=Klievan.jlink-mcp) for VS Code. See [Step 6](#step-6-set-up-the-sdk-and-build-tools). |
 
 ## Part 1: Install the workbench (once per computer)
 
@@ -85,29 +86,29 @@ flowchart TD
 
 ### Step 1: Download and verify the ZIP
 
-1. Open the [0.11.1 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.11.1).
-2. Under **Assets**, download **FPOC-Workbench-0.11.1.zip** and **FPOC-Workbench-0.11.1.zip.sha256**. Do not use the "Source code" archives: they contain the developer repository, not the package.
+1. Open the [0.12.0 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.12.0).
+2. Under **Assets**, download **FPOC-Workbench-0.12.0.zip** and **FPOC-Workbench-0.12.0.zip.sha256**. Do not use the "Source code" archives: they contain the developer repository, not the package.
 3. Check that the download is complete and unchanged. Run the command for your system in the download folder.
 
    Linux:
 
    ```sh
-   sha256sum -c FPOC-Workbench-0.11.1.zip.sha256
+   sha256sum -c FPOC-Workbench-0.12.0.zip.sha256
    ```
 
    macOS:
 
    ```sh
-   shasum -a 256 -c FPOC-Workbench-0.11.1.zip.sha256
+   shasum -a 256 -c FPOC-Workbench-0.12.0.zip.sha256
    ```
 
    Windows PowerShell (compare the printed hash with the one in the `.sha256` file):
 
    ```powershell
-   (Get-FileHash .\FPOC-Workbench-0.11.1.zip -Algorithm SHA256).Hash
+   (Get-FileHash .\FPOC-Workbench-0.12.0.zip -Algorithm SHA256).Hash
    ```
 
-   On Linux and macOS you should see `FPOC-Workbench-0.11.1.zip: OK`. If the check fails, download the ZIP again.
+   On Linux and macOS you should see `FPOC-Workbench-0.12.0.zip: OK`. If the check fails, download the ZIP again.
 
 ### Step 2: Extract the ZIP
 
@@ -183,9 +184,35 @@ Good to know:
 - An **IDE-only SDK ZIP** may not work. FPOC needs a west workspace with the examples. Get one from [NXP SDK Builder](https://mcuxpresso.nxp.com/) or the [MCUXpresso west manifests](https://github.com/nxp-mcuxpresso/mcuxsdk-manifests).
 - A downloaded SDK goes into `.local/fpoc-sdk/`. An existing SDK is never overwritten.
 - The installer never accepts licenses, signs in, changes your global PATH or touches a board. Handle administrator and sign-in prompts yourself.
-- Optional integrations (ChipDocs, MCUXpresso tools for VS Code, J-Link) are not needed to build. See [MCP integrations](#optional-mcp-integrations).
+- ChipDocs and MCUXpresso tools for VS Code are optional. See [MCP integrations](#mcp-integrations).
 
 Prefer the terminal? See [manual installation](FPOC/docs/INSTALL.md).
+
+#### If you will test on an EVK: set up J-Link
+
+As in Board Migrator, the agent programs and debugs the EVK **only** through the jlink MCP server. In Vero Coder and GitHub Copilot, the J-Link MCP extension for VS Code provides that server. No other MCP settings are needed. Tell fpoc-installer you plan hardware tests and it adds these to the plan:
+
+1. Install **Node.js 18 or newer** and the **SEGGER J-Link software**. On a Windows work laptop the MCUXpresso Installer can supply J-Link.
+2. Install the **J-Link MCP extension** from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=Klievan.jlink-mcp), or run:
+
+   ```sh
+   code --install-extension Klievan.jlink-mcp
+   ```
+
+3. If J-Link is in a folder with a version number, such as `C:\Program Files\SEGGER\JLink_V<version>`, set the VS Code setting `jlinkMcp.jlink.installDir` to that folder. The agent can add this one setting for you after you approve.
+4. Reload the VS Code window.
+
+```mermaid
+flowchart LR
+    N["Node.js 18+"] --> E["J-Link MCP extension<br/>in VS Code"]
+    S["SEGGER J-Link software"] --> E
+    E -->|registers the jlink server| V["Vero Coder"]
+    E -->|registers the jlink server| C["GitHub Copilot"]
+    V --> P["EVK probe"]
+    C --> P
+```
+
+Other agents, such as Codex, need a settings entry instead. See [J-Link setup](FPOC/docs/SETUP.md#jlink).
 
 ### Step 7: Verify the installation
 
@@ -202,6 +229,8 @@ python run.py pin FRDM-MCXN947 P1_8
 | `doctor` | The SDK path and release, west, arm-none-eabi-gcc, CMake, Ninja and Git |
 | `nxp` | 463 verified files, 375 device tables, 39 board profiles and 33 templates |
 | `pin FRDM-MCXN947 P1_8` | Pad P1_8 is ball A1, with the signals it can carry |
+
+If you set up J-Link, also ask the agent: "List your jlink tools and run check_setup." It should report the J-Link software as found. With the EVK connected, it also reports the probe.
 
 You are ready. You do not need to repeat Part 1 for new projects.
 
@@ -230,7 +259,7 @@ sequenceDiagram
     CLI-->>Agent: ELF, log and build record
     Agent-->>You: Result, ELF path and open hardware questions
     You->>Agent: I approve programming the EVK
-    Agent->>EVK: Flash and test
+    Agent->>EVK: Flash and test through the jlink MCP server
 ```
 
 ### Step 1: Create the project
@@ -353,7 +382,24 @@ Connect the EVK and **tell the agent explicitly** that it may program it, for ex
 
 > The MIMXRT1170-EVKB is connected with the display. I approve programming it. Flash the build and check that the test pattern appears.
 
-Without that approval, the agent does not touch the board. If something fails on the bench, the agent uses `fpoc-debug` to find the first failure. See [RT1170 bring-up](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.1/FPOC/docs/RT1170.md) and [bench evidence](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.1/FPOC/docs/BENCH.md).
+Without that approval, the agent does not touch the board. Before programming, it checks that the jlink MCP server is available and sees the probe:
+
+```mermaid
+flowchart TD
+    Ask{"Agent asks: Ready,<br/>or Skip hardware testing?"}
+    Ask -->|Skip| BuildOnly(["Build-only result.<br/>Runtime check reported as not done."])
+    Ask -->|Ready| J{"Does the agent have<br/>the jlink MCP server?"}
+    J -->|No| Setup["Agent stops hardware work and offers<br/>to complete the J-Link setup"]
+    Setup --> BuildOnly
+    J -->|Yes| P{"Does check_setup<br/>see the probe?"}
+    P -->|No| Check["Check the USB cable, probe drivers<br/>and probe type, then try again"]
+    Check --> P
+    P -->|Yes| Flash["Flash through jlink, verify readback,<br/>then check the behavior"]
+```
+
+There is no fallback: the agent never runs JLinkExe, LinkServer, pyOCD or other flashing tools itself. Many FRDM boards and EVKs have an on-board **MCU-Link** probe instead of a SEGGER J-Link. The jlink MCP server drives it through its OpenOCD backend (`PROBE_TYPE=openocd`), which needs OpenOCD, is marked beta and has no RTT. For full support, switch the MCU-Link to J-Link firmware or use a SEGGER J-Link.
+
+If something fails on the bench, the agent uses `fpoc-debug` to find the first failure. See [RT1170 bring-up](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/RT1170.md) and [bench evidence](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/BENCH.md).
 
 ## Part 3: Everyday use
 
@@ -384,9 +430,9 @@ Always include the exact EVK variant, core, SDK release, what is connected and w
 | Try the CLI only | Python 3.11+, uv | [Smoke test](#smoke-test) |
 | Build the FRDM-MCXN947 UART example | SDK and build tools | [Build your first firmware](#build-your-first-firmware) |
 | Start your own FPOC | SDK and the demo you want | [Part 2](#part-2-create-and-build-your-first-fpoc) |
-| Check exact package balls and clocks | Nothing extra: data is included | [Pin and clock checks](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.1/FPOC/docs/ADVANCED.md#check-pins-clocks-and-wiring) |
-| Generate candidate pin and clock files | NXP Config Tools with device data | [Code generation](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.1/FPOC/docs/ADVANCED.md#generate-and-review-configuration-files) |
-| Drive a 720 × 1280 display | RT1170 EVKB, M7, RK055MHD091 panel | [Display example](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.1/FPOC/docs/ADVANCED.md#run-the-rt1170-display-example) |
+| Check exact package balls and clocks | Nothing extra: data is included | [Pin and clock checks](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/ADVANCED.md#check-pins-clocks-and-wiring) |
+| Generate candidate pin and clock files | NXP Config Tools with device data | [Code generation](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/ADVANCED.md#generate-and-review-configuration-files) |
+| Drive a 720 × 1280 display | RT1170 EVKB, M7, RK055MHD091 panel | [Display example](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/ADVANCED.md#run-the-rt1170-display-example) |
 
 ## Use the CLI without an agent
 
@@ -530,7 +576,7 @@ flowchart TD
     User["FAE"] --> Agent["Coding agent and five skills"]
     User --> CLI["FPOC CLI"]
     Agent --> CLI
-    Agent -. optional .-> MCP["ChipDocs • MCUXpresso tools • J-Link"]
+    Agent -. optional .-> MCP["ChipDocs • MCUXpresso tools"]
     subgraph Workspace["FPOC Workbench"]
         CLI --> Setup["install.py and workspace paths"]
         CLI --> Check["Board, pin and clock checks"]
@@ -556,7 +602,9 @@ flowchart TD
     CT --> Review["Candidate files for manual review"]
     Project --> Build["west, CMake, Ninja and Arm GNU"]
     Build --> ELF["ELF, log and build record"]
-    ELF -. authorized programming .-> Board["NXP evaluation kit"]
+    ELF --> JL["jlink MCP server<br/>required for flash and debug"]
+    Agent --> JL
+    JL -. authorized programming .-> Board["NXP evaluation kit"]
 ```
 
 The FPOC CLI has four jobs:
@@ -576,15 +624,15 @@ The FPOC CLI has four jobs:
 | [fpoc-firmware](FPOC/.agents/skills/fpoc-firmware/SKILL.md) | Adapt drivers, keep initialization intact and build step by step | Editable firmware, ELF and logs |
 | [fpoc-debug](FPOC/.agents/skills/fpoc-debug/SKILL.md) | Find the first failure in a build, boot, fault or peripheral | A focused diagnosis and a check that the fix works |
 
-### Optional MCP integrations
+### MCP integrations
 
-The skills call the CLI directly. These Board Migrator integrations add more when they are available and authorized. None is needed for local builds.
+FPOC follows Board Migrator's rules for its three MCP servers. None is needed to install, check or build. The `jlink` server is required as soon as the agent touches a board.
 
-| Server | Role | How it becomes available |
-| --- | --- | --- |
-| `chipdocs` | Check NXP documentation and hardware facts | Personal sign-in at the shared NXP endpoint in [.mcp.json](FPOC/.mcp.json) or [.codex/config.toml](FPOC/.codex/config.toml) |
-| `mcuxpresso-tools` | Find SDKs, toolchains and examples, inspect linker scripts and images | MCUXpresso for VS Code, in an agent that exposes its tools |
-| `jlink` | Program, verify and debug with your authorization | The J-Link MCP extension and a supported probe |
+| Server | Role | Required? | How it becomes available |
+| --- | --- | --- | --- |
+| `jlink` | Program, verify, reset and debug the EVK, with your authorization | **Required for flash and debug.** The agent has no other path to the board. | Node.js 18+, SEGGER J-Link and the [J-Link MCP extension](https://marketplace.visualstudio.com/items?itemName=Klievan.jlink-mcp). Vero Coder and Copilot find it automatically. Other agents: `--configure-jlink`. |
+| `chipdocs` | Check NXP documentation and hardware facts | Recommended. Local documents are used without it. | Personal sign-in at the shared NXP endpoint in [.mcp.json](FPOC/.mcp.json) or [.codex/config.toml](FPOC/.codex/config.toml) |
+| `mcuxpresso-tools` | Find SDKs, toolchains and examples, inspect linker scripts and images | Optional. The CLI covers SDK discovery and builds. | MCUXpresso for VS Code, in an agent that exposes its tools |
 
 See [client setup](FPOC/docs/SETUP.md#board-migrator-mcp-integrations) for details.
 
@@ -613,12 +661,13 @@ See [client setup](FPOC/docs/SETUP.md#board-migrator-mcp-integrations) for detai
 | Search finds metadata only | Check `local_cmake`. Install the missing SDK example, device and component repositories, then run `index`. |
 | Wrong board or core | Check EVK, EVKB or EVKC on the board label. Use the full target returned by `find`. |
 | Project already exists | Resume it with `status`. Use a new name for a separate experiment. |
+| The agent will not program the EVK | Ask the agent to run `check_setup`. If the jlink tools are missing, install the J-Link MCP extension and reload VS Code. If J-Link is not found, set `jlinkMcp.jlink.installDir`. If no probe is found, check the USB cable and probe type. See [J-Link setup](FPOC/docs/SETUP.md#jlink). |
 | Build failed | Open `logs/ROLE.log` (or `output/NAME/build/ROLE.log` for older projects) at the first error. |
 | Build is stale | Something changed: the brief, firmware, SDK, `hardware.yaml` or ELF. Review it and rebuild. |
 | NXP data missing | Run `nxp`. If verification fails, restore `vendor/` from a clean copy of the same release. |
 | Schematic text missing | Install `pdftotext`, check the page numbers and look at scanned drawings yourself. |
 
-More help: [manual installation](FPOC/docs/INSTALL.md), [agent setup](FPOC/docs/CLIENTS.md), [workspace guide](FPOC/docs/WORKSPACES.md) and [validation history](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.1/FPOC/docs/VALIDATION.md).
+More help: [manual installation](FPOC/docs/INSTALL.md), [agent setup](FPOC/docs/CLIENTS.md), [workspace guide](FPOC/docs/WORKSPACES.md) and [validation history](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/VALIDATION.md).
 
 ## Maintenance and data handling
 
@@ -636,6 +685,6 @@ uv run --locked python tools/package.py
 
 The builder writes the ZIP and its SHA-256 file to `dist/`. Add new distributable files to [the file list](https://github.com/dgex/NXP_FPOC_Tool/blob/main/FPOC/tools/package-files.txt). SDK-specific tests are skipped when no SDK is available. Keep the NXP notice, agreement, addendum and software inventory with every copy.
 
-Advanced guides on GitHub: [pin, clock and wiring checks](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.1/FPOC/docs/ADVANCED.md) · [RT1170 bring-up](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.1/FPOC/docs/RT1170.md) · [bench evidence and handoff](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.1/FPOC/docs/BENCH.md)
+Advanced guides on GitHub: [pin, clock and wiring checks](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/ADVANCED.md) · [RT1170 bring-up](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/RT1170.md) · [bench evidence and handoff](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/BENCH.md)
 
 The design draws on [NXP Board Migrator](https://community.nxp.com/t5/Agentic-AI-Development/Getting-Started-with-Board-Migrator-Port-Your-Firmware-to-an-NXP/ta-p/2434886/jump-to/first-unread-message) and the [FRDM-MCXN947 UART routing example](https://github.com/dgex/FPOC_Benchmark/blob/main/docs/UART_PIN_ROUTE.md). This is an independent FAE workbench.
