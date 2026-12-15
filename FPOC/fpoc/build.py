@@ -61,6 +61,42 @@ def checked_headers(sdk, t, ports):
     }
 
 
+def jlink_version(folder):
+    """Sort key of a JLink_V<digits> folder (V1012 is newer than V798)."""
+    match = re.search(r"JLink_V(\d+)", folder.name, re.IGNORECASE)
+    return int(match.group(1)) if match else -1
+
+
+def segger_bases():
+    return [
+        b
+        for b in (
+            os.getenv("ProgramFiles"),
+            os.getenv("ProgramFiles(x86)"),
+            "/opt",
+            "/Applications",
+        )
+        if b
+    ]
+
+
+def segger_jlink():
+    """SEGGER J-Link Commander from PATH or the usual SEGGER folders.
+
+    Windows names match without case, so the JDK linker jlink.exe also answers to JLink.
+    Only a program beside SEGGER's JLinkGDBServer counts.
+    """
+    folders = [f for f in os.getenv("PATH", "").split(os.pathsep) if f]
+    installs = [f for base in segger_bases() for f in Path(base, "SEGGER").glob("JLink*")]
+    folders += [str(f) for f in sorted(installs, key=jlink_version, reverse=True)]
+    for folder in folders:
+        for name in ("JLink", "JLinkExe"):
+            found = shutil.which(name, path=folder)
+            if found and any(Path(found).resolve().parent.glob("JLinkGDBServer*")):
+                return found
+    return None
+
+
 def doctor():
     tools = {
         k: shutil.which(k)
@@ -72,10 +108,9 @@ def doctor():
             "git",
             "pdftotext",
             "LinkServer",
-            "JLinkExe",
-            "JLink",
         )
     }
+    tools["JLink"] = segger_jlink()
     try:
         sdk = sdk_root()
         version = sdk_version(sdk)
