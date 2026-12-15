@@ -57,6 +57,10 @@ The tests exercise the CLI with a temporary SDK fixture, the project MCP configu
 
 The index recognized 1,812 example.yml files and skipped 221 files without usable board mappings or parseable metadata in the validation checkout. Use `uv run --locked fpoc find frdmmcxn947 "lpuart edma" --limit 1` to reproduce the context-size example. The CLI response was measured with wc -c and compared with examples/driver_examples/lpuart/edma_transfer/example.yml. This is a single query, with no measurement of billed tokens or end-to-end savings.
 
+## PDF lookup and J-Link detection in 0.13.2, 16 December 2026
+
+`fpoc cite` on a PDF no longer needs pdftotext. Without it, the requested pages are read with pypdf in layout mode. An automated test builds a five-page PDF, hides pdftotext and finds the search term on pages 2 and 5. `doctor` now reports SEGGER J-Link only when SEGGER's JLinkGDBServer sits beside the program, after a Windows report showed the Eclipse Adoptium `JLink.EXE` listed as J-Link. The test covers a JDK `JLink` on PATH, two versioned SEGGER folders and a SEGGER installation on PATH. These checks ran on Linux. Detection on a Windows host was not repeated.
+
 ## Vero skill format in 0.13.1, 16 December 2026
 
 The five skills were rewritten in the agentskills.io format that Vero Coder expects, after a user reported that Vero could not list them. Each description now says when to use the skill. The skill bodies are ASCII only, have no relative links leading outside the skill folder, and name the other skills and toolkit documents in plain text. The automated suite checks these rules for every project copy in .verorules/skills. The release ZIP was extracted to a new folder. The Vero profile reported all five project skills present and current. A global installation into an isolated home directory wrote five skills with the workspace path and no relative parent links. These are filesystem and CLI checks. Live discovery in Vero Coder was not validated.
