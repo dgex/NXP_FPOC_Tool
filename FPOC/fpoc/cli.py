@@ -44,7 +44,12 @@ DIRECTORY = click.Path(exists=True, file_okay=False, path_type=Path)
 def new(name, parent):
     """Create an independent project folder alongside the toolkit."""
     if parent is None:
-        parent = Path.cwd().parent if workspace.active() else workspace.ENGINE.parent / "Projects"
+        if workspace.active():
+            parent = Path.cwd().parent
+        elif workspace.ENGINE.parent.name == "nxp-fpoc":
+            parent = Path.home() / "Projects"
+        else:
+            parent = workspace.ENGINE.parent / "Projects"
     emit(workspace.scaffold(name, parent))
 
 

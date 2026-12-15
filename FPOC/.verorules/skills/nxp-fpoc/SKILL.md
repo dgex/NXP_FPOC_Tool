@@ -1,22 +1,29 @@
 ---
 name: nxp-fpoc
 description: Create a new FPOC project or empty workspace by name, or start or resume MCX and i.MX RT firmware with the local MCUXpresso SDK. Use when the user asks to create an FPOC project, start firmware, resume an FPOC, build a demo for an NXP EVK or FRDM board, or says run nxp-fpoc.
+license: See NXP-NOTICE.md for bundled NXP components
+compatibility: Windows, Linux or macOS with Python 3.11+ and the five FPOC skills. Hardware operations require J-Link MCP.
+metadata:
+  version: "0.14.0"
+allowed-tools: Bash(command:*) Read Write Glob Grep AskUserQuestion mcp__chipdocs__* mcp__mcuxpresso-tools__* mcp__jlink__check_setup mcp__jlink__set_device
 ---
 
 # NXP FPOC
+
+The installed toolkit root is `nxp-fpoc/scripts/` in the user skills directory. Resolve it from the loaded skill. For a source checkout use the repository root. For existing projects retain the engine in `.fpoc/workspace.json`.
 
 ## Ground rules
 
 - Run every terminal step yourself with a shell command. Keep the conversation on project choices and results. Never ask the user to run scripts or paste command output. If you cannot run shell commands, explain the missing capability and ask for a workspace where you can.
 - The toolkit root is the folder that contains `run.py`, `install.py` and `AGENTS.md`. A project workspace has its own `run.py` and `AGENTS.md`. Resolve its absolute path first and run every command from there. Use absolute paths in commands. Do not use `~` or `$HOME`.
 - Assume Windows with cmd.exe unless the shell shows otherwise. If `python` is not found, use `py -3` (Windows) or `python3` and keep that interpreter for every command. Commands below are written as `python run.py ...`.
-- Load one other FPOC skill at the point of use: fpoc-installer, fpoc-fit, fpoc-firmware or fpoc-debug. If the client cannot load a skill by name, read `.agents/skills/NAME/SKILL.md` under the toolkit root.
+- Load one other FPOC skill at the point of use: fpoc-installer, fpoc-fit, fpoc-firmware or fpoc-debug. If the client cannot load a skill by name, read the sibling `NAME/SKILL.md` in the same skills directory.
 - Limit MCP use to the Board Migrator servers `chipdocs`, `mcuxpresso-tools` and `jlink`, only those the client exposes and only with user authorization. The CLI works without them.
 
 ## Create a project
 
-1. Ask for the project name only if it is missing.
-2. Run `python run.py new NAME` in the toolkit or current project. Pass the name as one literal argument. Add `--parent DIR` when the user names a destination.
+1. Check for a configured toolkit with `python run.py nxp`. If setup is missing, use /fpoc-installer first. Ask for the project name only if it is missing.
+2. Run `python run.py new NAME` in the toolkit or current project. Pass the name as one literal argument. Pass `--parent DIR` with the requested parent, otherwise use the original open folder for a fresh install or the current project parent for a sibling. Never create projects under installed skills.
 3. If setup is missing, use the fpoc-installer skill in the toolkit, then retry after the user approves setup.
 4. On a name collision, offer to resume the existing project or choose a different name.
 5. Read the returned project's `AGENTS.md`. Verify `PROJECT.md`, `hardware.yaml`, `hardware/` and `documents/` exist. Return a clickable link to the folder.

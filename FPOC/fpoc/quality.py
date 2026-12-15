@@ -18,7 +18,7 @@ from .project import fingerprint, load_json
 from .sdk import project_sdk
 from .seeds import origins
 from .staged import parse, run
-from .vendor import ROOT as VENDOR
+from .vendor import resource_path
 
 SCRIPTS = "board-migrator/scripts/"
 STUBS = SCRIPTS + "stub_scan.py"
@@ -171,6 +171,6 @@ def guidelines(root, extra=()):
             args += ["--file", f.resolve()]
         code, text, _ = run(GUIDELINES, args, {DEFAULT_GUIDELINE}, SHIM)
     result = parse(text)
-    result["guidelines_default"] = str(VENDOR / DEFAULT_GUIDELINE)
+    result["guidelines_default"] = str(resource_path(DEFAULT_GUIDELINE))
     result["passed"] = code == 0
     return result

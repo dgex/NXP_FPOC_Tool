@@ -10,6 +10,30 @@ PINS = "pin-clock-config/"
 DATA = PINS + "data/"
 
 
+def skill_resource(name):
+    """Map upstream manifest keys to installed skill resources without changing hashes."""
+    group, _, item = name.partition("/")
+    if group == "installer":
+        if item == "SKILL.md":
+            item = "references/installer-rules.md"
+        return "fpoc-installer/" + item
+    if group == "board-migrator":
+        return "fpoc-firmware/" + item
+    if group in ("pin-clock-config", "board-inputs"):
+        folder = "references" if item.startswith("data/") else "scripts"
+        return f"fpoc-fit/{folder}/{name}"
+    if group in ("mcu-runtime-debug", "cortex-m-debug"):
+        folder = "references" if item.endswith(".md") or item == "references" else "scripts"
+        return f"fpoc-debug/{folder}/{group}/" + item.removeprefix("references/")
+    return "nxp-fpoc/scripts/vendor/" + name
+
+
+def resource_path(name, root=ROOT):
+    if root.parent.name == "scripts" and root.parent.parent.name == "nxp-fpoc":
+        return root.parents[2] / skill_resource(name)
+    return root / name
+
+
 class Components:
     def __init__(self, root=None):
         self.root = ROOT if root is None else root
@@ -20,7 +44,8 @@ class Components:
 
     def read(self, name):
         expected = self.files[name]
-        raw = (self.root / name).read_bytes()
+        path = resource_path(name, self.root)
+        raw = path.read_bytes()
         if hashlib.sha256(raw).hexdigest() != expected:
             raise ValueError(f"NXP component changed: {name}")
         return raw

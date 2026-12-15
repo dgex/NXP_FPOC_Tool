@@ -15,13 +15,13 @@ from .catalog import inside
 from .project import digest, load_json
 from .sdk import project_sdk
 from .staged import parse, run
-from .vendor import PINS
+from .vendor import PINS, resource_path
 
 FAULT = "cortex-m-debug/decode_fault.py"
 BUDGET = "mcu-runtime-debug/debug_budget.py"
 SVD = "mcu-runtime-debug/svd_find.py"
 CLOCK = PINS + "clock_runtime.py"
-REFERENCES = Path(__file__).resolve().parents[1] / "vendor/cortex-m-debug/references"
+REFERENCES = resource_path("cortex-m-debug/references")
 REGISTERS = ("hfsr", "cfsr", "bfar", "mmfar", "sfsr", "sfar", "xpsr", "lr")
 BUDGET_COMMANDS = ("start", "flash", "iteration", "check", "status", "summary")
 

@@ -1,9 +1,16 @@
 ---
 name: fpoc-debug
 description: Diagnose MCX and i.MX RT build failures, boot stalls, Cortex-M exceptions and peripheral bring-up with bounded inspection. Use when a build fails, the board does not boot, firmware hard faults or hangs, a peripheral does not respond, or for board bring-up, flashing and runtime debug through the jlink MCP server.
+license: See NXP-NOTICE.md for bundled NXP components
+compatibility: Windows, Linux or macOS with Python 3.11+ and the five FPOC skills. Hardware operations require J-Link MCP.
+metadata:
+  version: "0.14.0"
+allowed-tools: Bash(command:*) Read Write Glob Grep AskUserQuestion mcp__jlink__*
 ---
 
 # FPOC debug
+
+The installed toolkit root is `nxp-fpoc/scripts/` in the user skills directory. Resolve it from the loaded skill. For a source checkout use the repository root. For existing projects retain the engine in `.fpoc/workspace.json`.
 
 Run shell commands yourself from the toolkit root or project workspace: the folder that contains `run.py`. Use absolute paths. Do not use `~` or `$HOME`. If `python` is not found, use `py -3` (Windows) or `python3`. The subcommands below follow `python run.py`. For legacy `output/NAME` projects, add NAME after the subcommand.
 

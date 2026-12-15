@@ -1,4 +1,4 @@
-# Install FPOC Workbench 0.13.2 and build your first application
+# Install FPOC Workbench and build your first application
 
 ## Install with a coding agent
 
@@ -11,9 +11,8 @@ Follow the manual steps 1–7 on a development computer. The first example build
 ## 1. Download and extract the package
 
 1. Review [the NXP notice](../NXP-NOTICE.md) and its license links before proceeding.
-2. Open [the 0.13.2 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.13.2) and select **FPOC-Workbench-0.13.2.zip** under Assets. The automatic GitHub source archives contain the repository checkout.
-3. Extract once into a short, writable location such as `C:/NXP/FPOC-Workbench` or `~/FPOC-Workbench`. Keep hidden directories. The selected NXP components are ready in `vendor/`. No Board Migrator download or installation is required.
-4. Open the folder containing **install.py**, **pyproject.toml** and **AGENTS.md** in your approved client. Open a terminal in that location. For a Git checkout, use the `FPOC/` subfolder.
+2. Follow [stage 1](../START-HERE.md) to copy the complete five skill folders and restart the client.
+3. Run the commands below in the installed `nxp-fpoc/scripts/` directory. For a development checkout use the root containing install.py. The NXP components are bundled across the five skills.
 
 ## 2. Check prerequisites
 
@@ -31,7 +30,7 @@ Use Python 3.11 or newer. For the manual uv commands below install uv through yo
 
 ## 3. Choose your agent
 
-For Vero Coder the five skills are in `.verorules/skills/`. GitHub Copilot and Codex use `.agents/skills/`. Other clients can open AGENTS.md. See the [client guide](CLIENTS.md) for global Vero installation and custom instruction exports. Use the following prompt for guided setup, or continue in the terminal.
+Run `/fpoc-installer` or use the equivalent prompt below. See [client profiles](CLIENTS.md).
 
 > Read AGENTS.md and use fpoc-installer. Check my computer for MCX and i.MX RT development, show me the missing tools, then apply the setup I approve. Leave the board untouched.
 

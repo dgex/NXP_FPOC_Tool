@@ -1,16 +1,18 @@
 # Choose an AI agent
 
-Extract **FPOC-Workbench-0.13.2.zip** and open the folder containing `install.py`. The package includes five skills, portable instructions, the local CLI and selected NXP components. Read the [NXP notice](../NXP-NOTICE.md) before use. Choose an approved client with workspace access. The command line can also run independently.
+Use [the user installation procedure](../START-HERE.md). Copy the entire contents of the release skills folder. After restarting the client, use /fpoc-installer and /nxp-fpoc. For clients without skill discovery, point the agent to the installed SKILL.md files and the toolkit at nxp-fpoc/scripts/. Run preview commands from that toolkit.
 
-Use [the three prompts](../START-HERE.md) in order. The first verifies or installs only workspace skills. The second runs fpoc-installer. The third starts nxp-fpoc. If your host does not recognize a skill name, ask it to read the corresponding SKILL.md file directly.
+## Optional source checkout integration
+
+The following project-local profiles and exports remain available for developers working from the repository checkout. They require the checkout to stay in place.
 
 | Client | Project instructions | Preview |
 | --- | --- | --- |
-| GitHub Copilot | [.github/copilot-instructions.md](../.github/copilot-instructions.md) and the shared .agents/skills folders | `python -B install.py --agent copilot` |
-| Vero Coder | [Project skills](../.verorules/skills/) or [global installation](#vero-coder) | `python -B install.py --agent vero` |
-| Codex | [AGENTS.md](../AGENTS.md), .agents/skills and .codex/config.toml | `python -B install.py --agent codex` |
-| Claude Code | [CLAUDE.md](../CLAUDE.md) routes to the shared workflow. Skills install into .claude/skills/ | `python -B install.py --agent claude --agent-only` |
-| Gemini CLI | [GEMINI.md](../GEMINI.md) routes to the shared workflow | `python -B install.py --agent gemini` |
+| GitHub Copilot | `.github/copilot-instructions.md` and the shared .agents/skills folders | `python -B install.py --agent copilot` |
+| Vero Coder | `.verorules/skills/` or [global installation](#vero-coder) | `python -B install.py --agent vero` |
+| Codex | `AGENTS.md`, .agents/skills and .codex/config.toml | `python -B install.py --agent codex` |
+| Claude Code | `CLAUDE.md` routes to the shared workflow. Skills install into .claude/skills/ | `python -B install.py --agent claude --agent-only` |
+| Gemini CLI | `GEMINI.md` routes to the shared workflow | `python -B install.py --agent gemini` |
 | Other coding assistants | Attach AGENTS.md and give the agent access to this folder and a terminal | `python -B install.py --agent generic` |
 
 The workspace already contains the project files. A profile identifies the instructions to use and selects a compatible MCP format when requested. It does not install the AI client or guarantee a particular client reads a file automatically. A chat-only assistant can suggest commands. Someone with terminal access must execute and verify them.
@@ -19,7 +21,7 @@ Add `--apply` after reviewing the plan. Supply `--sdk PATH` to reuse a trusted w
 
 ## GitHub Copilot
 
-[GitHub documents project skills](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills) under `.agents/skills/`. The package also contains [repository instructions](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions?tool=vscode). In VS Code use a trusted local workspace and a mode that supports tools. If Copilot CLI is installed, run the following from the extracted folder.
+[GitHub documents project skills](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills) under `.agents/skills/`. The package also contains [repository instructions](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions?tool=vscode). In VS Code use a trusted local workspace and a mode that supports tools. If Copilot CLI is installed, run the following from the repository.
 
 ```sh
 copilot skill list --json
@@ -29,7 +31,7 @@ Look for fpoc-installer, nxp-fpoc, fpoc-fit, fpoc-firmware and fpoc-debug. A rem
 
 ## Vero Coder
 
-**Project setup is included.** Open the extracted FPOC-Workbench directory itself in Vero Studio. If you cloned the repository, open the FPOC/ directory as your workspace. The skills are stored in `.verorules/skills/<skill-name>/SKILL.md`. Each file starts with YAML metadata whose name matches its folder. Opening the parent directory can prevent project discovery.
+**Project setup is included.** Open the FPOC repository directory itself in Vero Studio. If you cloned the repository, open the FPOC/ directory as your workspace. The skills are stored in `.verorules/skills/<skill-name>/SKILL.md`. Each file starts with YAML metadata whose name matches its folder. Opening the parent directory can prevent project discovery.
 
 Verify or restore missing project files without changing the SDK or installing software.
 
@@ -50,7 +52,7 @@ python -B install.py --agent vero --agent-only --global-skills --apply
 
 Global skills refer back to this workbench by absolute path. Keep it in a permanent, approved location and reopen Vero after installation. Existing files with different content are left untouched. If a global skill already exists, review it before replacing anything. The standard setup uses project skills only.
 
-The Vero paths follow the client-provided skill specification. This integration does not depend on automatic loading of `.verorules/*.md` files. If skills are unavailable, use [AGENTS.md](../AGENTS.md) as explicit project context.
+The Vero paths follow the client-provided skill specification. This integration does not depend on automatic loading of `.verorules/*.md` files. If skills are unavailable, use `AGENTS.md` as explicit project context.
 
 ## Other clients and portable exports
 

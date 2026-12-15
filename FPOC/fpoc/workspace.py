@@ -7,7 +7,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from .agents import SKILLS
+from .agents import SKILLS, skill_root
 from .catalog import NAME, inside
 
 ENGINE = Path(__file__).resolve().parents[1]
@@ -61,8 +61,9 @@ def scaffold(name, parent):
         rules = (ENGINE / "fpoc/workspace.md").read_text("utf8").replace("PROJECT_ID", name.lower())
         (root / "AGENTS.md").write_text(rules, "utf8")
         for name_of_skill in SKILLS:
-            relative = Path(".agents/skills") / name_of_skill / "SKILL.md"
-            header = (ENGINE / relative).read_text("utf8").split("\n---\n", 1)[0]
+            source = skill_root(ENGINE) / name_of_skill / "SKILL.md"
+            relative = Path(os.path.relpath(source, ENGINE))
+            header = source.read_text("utf8").split("\n---\n", 1)[0]
             pointer = (
                 f"{header}\n---\n\nRead AGENTS.md in the project root. Follow "
                 f"`{relative.as_posix()}` under the engine path in .fpoc/workspace.json. "

@@ -1,9 +1,16 @@
 ---
 name: fpoc-fit
 description: Check the exact MCX or i.MX RT board, package, SDK port, pin mux, clocks and resource conflicts before selecting or changing firmware routes. Use when choosing a board port or SDK example, checking pins, wiring, schematics or connectors, resolving pin or peripheral conflicts, or before any routing change.
+license: See NXP-NOTICE.md for bundled NXP components
+compatibility: Windows, Linux or macOS with Python 3.11+ and the five FPOC skills. Hardware operations require J-Link MCP.
+metadata:
+  version: "0.14.0"
+allowed-tools: Bash(command:*) Read Write Glob Grep AskUserQuestion mcp__chipdocs__* mcp__mcuxpresso-tools__*
 ---
 
 # FPOC fit check
+
+The installed toolkit root is `nxp-fpoc/scripts/` in the user skills directory. Resolve it from the loaded skill. For a source checkout use the repository root. For existing projects retain the engine in `.fpoc/workspace.json`.
 
 Run shell commands yourself from the toolkit root or project workspace: the folder that contains `run.py`. Use absolute paths. Do not use `~` or `$HOME`. If `python` is not found, use `py -3` (Windows) or `python3`. Commands below are written as `python run.py ...`.
 

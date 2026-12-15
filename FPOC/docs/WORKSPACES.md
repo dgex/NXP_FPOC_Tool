@@ -1,10 +1,10 @@
 # One FPOC per workspace
 
-Open the toolkit and use fpoc-installer once for [setup](INSTALL.md). Then send this message in your agent.
+Open the intended parent directory and use /fpoc-installer once for [setup](INSTALL.md). Then send this message in your agent.
 
 > $nxp-fpoc Create a new project called RT1170-Display.
 
-Open the folder link returned by the skill. The default location is `Projects/RT1170-Display` beside the toolkit. Include a different parent folder in your message if needed. Starting from an existing project creates a sibling workspace.
+Open the folder link returned by the skill. The installed skill creates RT1170-Display under the open parent folder. Include a different parent folder in your message if needed. Starting from an existing project creates a sibling workspace.
 
 The new workspace is ready for documents before you select an SDK. The launcher uses the shared toolkit and Python environment. Each project gets its own brief, SDK attachment, agent context, firmware, logs, checks and document cache. Project names accept letters, digits, underscores and hyphens. The internal ID is lowercase.
 

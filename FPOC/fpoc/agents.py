@@ -15,11 +15,17 @@ SKILLS = ("nxp-fpoc", "fpoc-installer", "fpoc-fit", "fpoc-firmware", "fpoc-debug
 VERO_PROJECT = Path(".verorules/skills")
 
 
+def skill_root(root):
+    if root.name == "scripts" and root.parent.name == "nxp-fpoc":
+        return root.parent.parent
+    return root / ".agents/skills"
+
+
 def vero_sources(root):
     """Derive project skill files from the shared source and validate the Vero names."""
     outputs = {}
     for name in SKILLS:
-        path = root / ".agents/skills" / name / "SKILL.md"
+        path = skill_root(root) / name / "SKILL.md"
         text = path.read_text("utf8")
         header, sep, body = text.partition("\n---\n")
         if (
@@ -67,10 +73,13 @@ def external_text(workspace, source):
 def prepare(profile, skills_dir=None, instructions_file=None, *, apply=False):
     root = Path.cwd()
     entry = root / PROFILES[profile]
-    files = [root / ".agents/skills" / name / "SKILL.md" for name in SKILLS]
+    files = [skill_root(root) / name / "SKILL.md" for name in SKILLS]
     for source in (root / "AGENTS.md", entry, *files):
-        if not source.is_file() or not source.resolve().is_relative_to(root):
+        if not source.is_file() or source.resolve() != source:
             raise ValueError(f"Incomplete FPOC workspace: {source.name}")
+    if skill_root(root) == root.parent.parent and not skills_dir and not instructions_file:
+        print(f"Agent: {profile}   Installed skills: {skill_root(root)}")
+        return 0
     if profile == "claude" and not skills_dir:
         skills_dir = root / ".claude/skills"
     location = skills_dir or entry.relative_to(root)

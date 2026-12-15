@@ -1,14 +1,12 @@
 # NXP FPOC Tool: FPOC Workbench for MCX and i.MX RT
 
-[Download the ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.13.2/FPOC-Workbench-0.13.2.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.13.2) · [Install](#part-1-install-the-workbench-once-per-computer) · [Create a project](#part-2-create-and-build-your-first-fpoc) · [CLI reference](#use-the-cli-without-an-agent) · [Architecture](#architecture) · [Troubleshooting](#troubleshooting)
+[Download the ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.14.0/FPOC-Workbench-0.14.0.zip) · [Quick install](FPOC/START-HERE.md) · [Published releases](https://github.com/dgex/NXP_FPOC_Tool/releases) · [CLI reference](#use-the-cli-without-an-agent) · [Architecture](#architecture) · [Troubleshooting](#troubleshooting)
 
 **FPOC Workbench helps field application engineers turn a customer use case into a checked firmware build on an NXP evaluation kit, such as an EVK or FRDM board.** FPOC stands for fast proof of concept. You describe the demo to an AI coding agent. The agent picks a starting example from the MCUXpresso SDK and adapts it. A local command-line tool checks the board, pins and clocks, builds the firmware and records what was built.
 
 One ZIP contains everything FPOC needs: the command-line tool, five agent skills and the selected NXP Board Migrator components. You install the MCUXpresso SDK and the build tools separately. The installer helps you with that.
 
 > **NXP license notice.** The included NXP software is provided under the [NXP Online Code Hosting Software License Agreement](FPOC/vendor/LICENSE.txt) and [AI Addendum](FPOC/vendor/LICENSE_ADDENDUM.txt). By receiving or using the software you enter into that agreement with NXP. Read [the notice](FPOC/NXP-NOTICE.md) and both documents before proceeding. Use only for authorized systems.
-
-> **Using Git instead of the ZIP?** The workbench lives in the [FPOC/](FPOC/) folder of this repository. Open `FPOC/` as your workspace and follow the same steps. Keep project settings, customer data, credentials, board backups and firmware output out of the repository.
 
 ## Contents
 
@@ -30,8 +28,8 @@ You do the setup **once per computer**. After that, every new FPOC follows the s
 flowchart LR
     subgraph Once["Once per computer"]
         direction TB
-        A["1. Download and verify the ZIP"] --> B["2. Extract it and open it in your coding agent"]
-        B --> C["3. Install the five skills"]
+        A["1. Download and verify the ZIP"] --> B["2. Open the project parent folder"]
+        B --> C["3. Install five user skills and restart"]
         C --> D["4. Set up the SDK and build tools"]
     end
     subgraph Each["For every FPOC"]
@@ -63,104 +61,33 @@ The agent decides. The CLI checks and records. Nothing is installed, and no boar
 | A coding agent with file and terminal access | GitHub Copilot, Vero Coder, Codex, Claude Code or Gemini CLI. See [agent setup](FPOC/docs/CLIENTS.md). |
 | Disk space and network | About 2 GiB for the MCX and i.MX RT SDK subset, plus room for builds. First-time setup downloads files. |
 | An NXP evaluation kit and its probe | Only for the final test. You can install, check and build without a board, probe, ChipDocs login or Config Tools. |
-| For hardware tests: the J-Link MCP setup | The agent programs and debugs the EVK only through the **jlink MCP server**. It needs [Node.js](https://nodejs.org/en/download) 18 or newer, the [SEGGER J-Link software](https://www.segger.com/downloads/jlink/) and the [J-Link MCP extension](https://marketplace.visualstudio.com/items?itemName=Klievan.jlink-mcp) for VS Code. See [Step 6](#step-6-set-up-the-sdk-and-build-tools). |
+| For hardware tests: the J-Link MCP setup | The agent programs and debugs the EVK only through the **jlink MCP server**. It needs [Node.js](https://nodejs.org/en/download) 18 or newer, the [SEGGER J-Link software](https://www.segger.com/downloads/jlink/) and the [J-Link MCP extension](https://marketplace.visualstudio.com/items?itemName=Klievan.jlink-mcp) for VS Code. See [SDK and tool setup](#set-up-the-sdk-and-build-tools). |
 
 ## Part 1: Install the workbench (once per computer)
 
-```mermaid
-flowchart TD
-    S1["Step 1: Download the ZIP and its SHA-256 file"] --> S2{"Checksum matches?"}
-    S2 -->|No| S1b["Download it again. Do not use the file."]
-    S2 -->|Yes| S3["Step 2: Extract to a short, writable folder"]
-    S3 --> S4["Step 3: Read the NXP notice and license"]
-    S4 --> S5["Step 4: Open the FPOC-Workbench folder in your coding agent"]
-    S5 --> S6["Step 5: Ask the agent to install the five skills"]
-    S6 --> S7["Step 6: Ask fpoc-installer to check your computer"]
-    S7 --> S8["The agent shows a plan: what is installed, what is missing, what it would download"]
-    S8 --> S9{"You approve?"}
-    S9 -->|Change it| S8
-    S9 -->|Yes| S10["The agent installs the approved items"]
-    S10 --> S11["Step 7: Verify the installation"]
-    S11 --> Done(["Ready to create projects"])
-```
+Use the skills ZIP built with `python tools/package.py` or the matching release asset. A source archive contains development files. Verify the supplied SHA-256 using `sha256sum -c FPOC-Workbench-0.14.0.zip.sha256` or compare the PowerShell `Get-FileHash` result before installation.
 
-### Step 1: Download and verify the ZIP
+1. Open the folder where you want to create projects in VS Code or your coding agent. Review the [NXP notice](FPOC/NXP-NOTICE.md), agreement and AI addendum before use.
+2. Give the agent the path to your ZIP and send this request.
 
-1. Open the [0.13.2 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.13.2).
-2. Under **Assets**, download **FPOC-Workbench-0.13.2.zip** and **FPOC-Workbench-0.13.2.zip.sha256**. Do not use the "Source code" archives: they contain the developer repository, not the package.
-3. Check that the download is complete and unchanged. Run the command for your system in the download folder.
+   > Install the skills of the package `<path>/FPOC-Workbench-0.14.0.zip` into my user skills folder. Copy all five folders directly from `skills/`, including scripts and references. Stop before installing dependencies.
 
-   Linux:
+3. Restart the editor and reopen the same folder. Check for `nxp-fpoc`, `fpoc-installer`, `fpoc-fit`, `fpoc-firmware` and `fpoc-debug`.
+4. Run **`/fpoc-installer`**. Review each proposed installation. If the editor needs to reload, run the installer again afterwards.
+5. Run **`/nxp-fpoc Create a project called RT1170-Display`**. Open the returned project folder. Use your client's skill picker or plain skill names if it has no slash commands.
 
-   ```sh
-   sha256sum -c FPOC-Workbench-0.13.2.zip.sha256
-   ```
+For manual installation, copy the five complete folders into the directory below. Keep them together. The original extraction can then be discarded.
 
-   macOS:
-
-   ```sh
-   shasum -a 256 -c FPOC-Workbench-0.13.2.zip.sha256
-   ```
-
-   Windows PowerShell (compare the printed hash with the one in the `.sha256` file):
-
-   ```powershell
-   (Get-FileHash .\FPOC-Workbench-0.13.2.zip -Algorithm SHA256).Hash
-   ```
-
-   On Linux and macOS you should see `FPOC-Workbench-0.13.2.zip: OK`. If the check fails, download the ZIP again.
-
-### Step 2: Extract the ZIP
-
-Extract the whole ZIP into a short folder that you can write to and plan to keep, for example `~/NXP-FPOC/` or `C:/NXP/`. Keep the hidden folders such as `.agents/` and `.verorules/`. Your agent finds the skills there.
-
-You get one folder, `FPOC-Workbench/`. This is the **toolkit**. All your projects share it.
-
-```text
-FPOC-Workbench/
-├── START-HERE.md       The three messages to send to your agent
-├── AGENTS.md           Instructions every agent reads
-├── install.py          Setup: skills, SDK and build tools
-├── run.py              The FPOC CLI (after setup)
-├── .agents/skills/     The five skills (Copilot, Codex, Claude Code)
-├── .verorules/skills/  The same skills for Vero Coder
-├── fpoc/               The CLI's Python code and C starters
-├── vendor/             NXP components, licenses and file inventory
-├── examples/           Ready-made project briefs
-└── docs/               Install, agent and workspace guides
-```
-
-### Step 3: Read the license
-
-Read [NXP-NOTICE.md](FPOC/NXP-NOTICE.md), the [license agreement](FPOC/vendor/LICENSE.txt) and the [AI addendum](FPOC/vendor/LICENSE_ADDENDUM.txt) before you go on.
-
-### Step 4: Open the toolkit in your coding agent
-
-Open the `FPOC-Workbench/` folder itself (the one that contains `AGENTS.md` and `install.py`) as the workspace in your agent. Opening the parent folder can stop the agent from finding the skills. Trust the workspace if your agent asks.
-
-### Step 5: Install the five skills
-
-Send this message in the agent chat:
-
-> Install the five FPOC skills for this workspace. Follow stage 1 of START-HERE.md and stop before installing dependencies.
-
-The agent checks that the five skills are present where your agent expects them. For Claude Code it copies them into `.claude/skills/`. Reload the workspace if the agent asks. Your agent's skill list should now show:
-
-| Skill | When it is used |
+| Client | User skills directory |
 | --- | --- |
-| `fpoc-installer` | Setting up the SDK and build tools |
-| `nxp-fpoc` | The entry point: creating or resuming a project |
-| `fpoc-fit` | Checking the board, pins, clocks and shared resources |
-| `fpoc-firmware` | Adapting and building the firmware |
-| `fpoc-debug` | Finding the first failure in a build, boot or peripheral |
+| GitHub Copilot | `~/.copilot/skills/` |
+| Claude Code | `~/.claude/skills/` |
+| Codex | `~/.agents/skills/` |
+| Vero Coder | `~/.vero/skills/` |
 
-If your agent has no skill picker, just name the skill in your message ("use fpoc-installer"). See [agent setup](FPOC/docs/CLIENTS.md) for each agent.
+The installed **toolkit** is `nxp-fpoc/scripts/` inside that directory. It contains the shared CLI, examples, installer and Python environment. Keep this path stable. Other clients can use [the client guide](FPOC/docs/CLIENTS.md).
 
-### Step 6: Set up the SDK and build tools
-
-Send this message:
-
-> Use fpoc-installer. Check my computer and show me what is already installed, what is missing and what you propose to download. Apply the setup I approve, then verify it.
+### Set up the SDK and build tools
 
 The agent runs the checks and shows you a plan. **Nothing changes until you approve it.** The plan depends on what you already have:
 
@@ -214,7 +141,7 @@ flowchart LR
 
 Other agents, such as Codex, need a settings entry instead. See [J-Link setup](FPOC/docs/SETUP.md#jlink).
 
-### Step 7: Verify the installation
+### Verify the installation
 
 Ask the agent to "run fpoc doctor and fpoc nxp and explain the result", or run the commands yourself in the toolkit folder:
 
@@ -266,19 +193,18 @@ sequenceDiagram
 
 ### Step 1: Create the project
 
-In the **toolkit** chat, send:
+In your projects folder, send:
 
 > $nxp-fpoc Create a new project called RT1170-Display.
 
 (If your agent does not use `$` for skills, write "Use the nxp-fpoc skill" instead.)
 
-The agent creates the project and returns a link to its folder. By default it goes in `Projects/RT1170-Display`, next to the toolkit. Name a different parent folder in your message if you want it elsewhere. Open the returned folder as **its own workspace** in your agent. You do all project work from there.
+The agent creates the project and returns a link to its folder. With the installed skill it goes under the open parent folder. The standalone CLI defaults to `~/Projects` for a user installation. Name a different parent folder in your message if you want it elsewhere. Open the returned folder as **its own workspace** in your agent. You do all project work from there.
 
 A good layout for several projects:
 
 ```text
 NXP-FPOC/
-├── FPOC-Workbench/        The toolkit, shared by all projects
 ├── Projects/
 │   ├── RT1170-Display/
 │   ├── MCXN947-Motor-Control/
@@ -413,7 +339,7 @@ If something fails on the bench, the agent uses `fpoc-debug` to find the first f
 | Change what the demo does | "Use nxp-fpoc. Keep the current pins. Buffer a line of up to 64 bytes and echo it on carriage return. Build and explain how to test the edge case." |
 | Check a pin route | "Use fpoc-fit. Check whether P1_16 and P1_17 are suitable on my FRDM-MCXN947. Use the revision C schematic and flag anything the drawing cannot confirm." |
 | Fix a failing build | "Use fpoc-debug. The last build failed. Find the first error and fix it." |
-| Start a separate experiment | In the toolkit chat: "$nxp-fpoc Create a new project called RT1170-Display-v2." |
+| Start a separate experiment | In your projects folder: "$nxp-fpoc Create a new project called RT1170-Display-v2." |
 
 Always include the exact EVK variant, core, SDK release, what is connected and what you expect to see. Say clearly whether programming is allowed. A build request alone never touches the board.
 
@@ -667,7 +593,7 @@ See [client setup](FPOC/docs/SETUP.md#board-migrator-mcp-integrations) for detai
 | Problem | What to check |
 | --- | --- |
 | Checksum does not match | Download the ZIP and the `.sha256` file again from the release page. |
-| The agent does not see the skills | Open the folder that contains `AGENTS.md`, not its parent. Trust the workspace and reload. Repeat Part 1, step 5. |
+| The agent does not see the skills | Check that each user skill folder directly contains SKILL.md. Restart the editor. |
 | No CLI commands | Open the folder with `pyproject.toml`. Check that Python 3.11+ is installed. Run the [smoke test](#smoke-test). |
 | SDK not found or wrong version | Run the installer or `setup` again. Check environment variables and the SDK's `MCUX_VERSION` file. |
 | Search finds metadata only | Check `local_cmake`. Install the missing SDK example, device and component repositories, then run `index`. |
@@ -676,7 +602,7 @@ See [client setup](FPOC/docs/SETUP.md#board-migrator-mcp-integrations) for detai
 | The agent will not program the EVK | Ask the agent to run `check_setup`. If the jlink tools are missing, install the J-Link MCP extension and reload VS Code. If J-Link is not found, set `jlinkMcp.jlink.installDir`. If no probe is found, check the USB cable and probe type. See [J-Link setup](FPOC/docs/SETUP.md#jlink). |
 | Build failed | Open `logs/ROLE.log` (or `output/NAME/build/ROLE.log` for older projects) at the first error. |
 | Build is stale | Something changed: the brief, firmware, SDK, `hardware.yaml` or ELF. Review it and rebuild. |
-| NXP data missing | Run `nxp`. If verification fails, restore `vendor/` from a clean copy of the same release. |
+| NXP data missing | Run `nxp`. If verification fails, restore all five skills from a clean copy of the same release. |
 | Schematic text missing | Install `pdftotext`, check the page numbers and look at scanned drawings yourself. |
 
 More help: [manual installation](FPOC/docs/INSTALL.md), [agent setup](FPOC/docs/CLIENTS.md), [workspace guide](FPOC/docs/WORKSPACES.md) and [validation history](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.13.2/FPOC/docs/VALIDATION.md).
@@ -685,7 +611,7 @@ More help: [manual installation](FPOC/docs/INSTALL.md), [agent setup](FPOC/docs/
 
 Use an approved agent and only approved document folders. An agent may send local tool results to its model. Keep credentials, customer code, board files, probe identities and backups outside the toolkit. The selected NXP scripts and data are included under the NXP terms. SDKs, compilers, Config Tools processor data and customer schematics are provided separately.
 
-**To upgrade,** extract the new ZIP into a fresh folder and repeat Part 1. Back up your projects, then point each project at the new toolkit by updating the engine path in its `.fpoc/workspace.json`. Check one project with `status` and a build before you retire the old toolkit.
+**To upgrade,** back up the five installed folders and any local configuration, then install all five matching versions together. Keep older engines available for projects that reference them. Back up your projects, then point each project at the new toolkit by updating the engine path in its `.fpoc/workspace.json`. Check one project with `status` and a build before you retire the old toolkit.
 
 **For developers,** tests, fixtures and packaging tools live in the [GitHub source tree](https://github.com/dgex/NXP_FPOC_Tool/tree/main/FPOC). From a Git checkout, run these in `FPOC/` to test changes and rebuild the ZIP:
 
