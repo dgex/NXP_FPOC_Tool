@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -122,6 +123,29 @@ def examples(target: str, query: str = "", limit: int = 5):
     }
 
 
+def pdf_pages(file: Path, first: int, last: int) -> list[str]:
+    """Layout text of PDF pages first to last. pdftotext is faster; pypdf needs no install."""
+    if shutil.which("pdftotext"):
+        run = subprocess.run(
+            ["pdftotext", "-layout", "-f", str(first), "-l", str(last), str(file), "-"],
+            capture_output=True,
+            timeout=20,
+            check=True,
+        )
+        return run.stdout.decode("utf8", "replace").split("\f")
+    from pypdf import PdfReader
+    from pypdf.errors import PyPdfError
+
+    try:
+        reader = PdfReader(file)
+        return [
+            reader.pages[i].extract_text(extraction_mode="layout")
+            for i in range(first - 1, min(last, len(reader.pages)))
+        ]
+    except PyPdfError as error:
+        raise ValueError(f"Could not read {file.name}") from error
+
+
 def lookup(source: str, path: str, term: str, page: int = 1, limit: int = 5):
     if source == "sdk":
         root = sdk_root()
@@ -136,13 +160,7 @@ def lookup(source: str, path: str, term: str, page: int = 1, limit: int = 5):
         raise ValueError(f"Missing file {path}")
     pdf = file.suffix.lower() == ".pdf"
     if pdf:
-        run = subprocess.run(
-            ["pdftotext", "-layout", "-f", str(page), "-l", str(page + 3), str(file), "-"],
-            capture_output=True,
-            timeout=20,
-            check=True,
-        )
-        pages = run.stdout.decode("utf8", "replace").split("\f")
+        pages = pdf_pages(file, page, page + 3)
     elif (
         file.suffix.lower()
         in {

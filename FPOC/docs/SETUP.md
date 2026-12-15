@@ -76,4 +76,4 @@ uv run --locked fpoc cite sdk examples/_boards/frdmmcxn947/driver_examples/lpuar
 uv run --locked fpoc cite docs schematic.pdf R170 --page 7
 ```
 
-PDF search requires pdftotext on PATH. It checks four physical pages per call. Scans, diagrams and logical sheet numbers need visual review. Point the docs root only at files approved for the active agent. Local processing does not prevent the agent client sending returned excerpts to its model. Use an approved environment and pseudonymous project names. Keep unrelated documents and credentials outside all configured roots.
+PDF search uses pdftotext when it is on PATH and otherwise pypdf, which is slower and can lay out wide schematic sheets differently. It checks four physical pages per call. Scans, diagrams and logical sheet numbers need visual review. Point the docs root only at files approved for the active agent. Local processing does not prevent the agent client sending returned excerpts to its model. Use an approved environment and pseudonymous project names. Keep unrelated documents and credentials outside all configured roots.

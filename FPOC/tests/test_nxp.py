@@ -1,11 +1,12 @@
 """Check the selected NXP components against real SDK inputs."""
 
 import json
+import os
 from pathlib import Path
 
 import pytest
 
-from fpoc import catalog, environment, nxp
+from fpoc import build, catalog, environment, nxp
 from fpoc._vendor import check_identity
 from fpoc.board import check_board
 from fpoc.project import Brief, load_json
@@ -94,10 +95,82 @@ def test_wide_schematic_excerpt(tmp_path, monkeypatch):
 
     (tmp_path / "board.pdf").touch()
     monkeypatch.setenv("FPOC_DOCS", str(tmp_path))
+    monkeypatch.setattr(catalog.shutil, "which", lambda name: "/usr/bin/pdftotext")
     output = SimpleNamespace(stdout=b"\f" + b" " * 1200 + b"R55      R56")
     monkeypatch.setattr(catalog.subprocess, "run", lambda *a, **kw: output)
     hit = catalog.lookup("docs", "board.pdf", "r55", page=6)["matches"][0]
     assert hit["page"] == 7 and hit["excerpt"] == "R55  R56"
+
+
+def text_pdf(path, pages):
+    """Write a minimal PDF with one line of Helvetica text per page."""
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        None,
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    kids = []
+    for text in pages:
+        stream = b"BT /F1 12 Tf 72 700 Td (" + text.encode() + b") Tj ET"
+        objects.append(b"<< /Length %d >>\nstream\n%s\nendstream" % (len(stream), stream))
+        objects.append(
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents %d 0 R"
+            b" /Resources << /Font << /F1 3 0 R >> >> >>" % (len(objects))
+        )
+        kids.append(b"%d 0 R" % len(objects))
+    objects[1] = b"<< /Type /Pages /Kids [%s] /Count %d >>" % (b" ".join(kids), len(kids))
+    body, offsets = b"%PDF-1.4\n", []
+    for number, obj in enumerate(objects, 1):
+        offsets.append(len(body))
+        body += b"%d 0 obj\n%s\nendobj\n" % (number, obj)
+    xref = len(body)
+    body += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
+    body += b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    body += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (
+        len(objects) + 1,
+        xref,
+    )
+    path.write_bytes(body)
+
+
+def test_pdf_lookup_without_pdftotext(tmp_path, monkeypatch):
+    text_pdf(
+        tmp_path / "board.pdf", ["intro", "J1 pin 2 is R55", "R56 here", "nothing", "R55 again"]
+    )
+    monkeypatch.setenv("FPOC_DOCS", str(tmp_path))
+    monkeypatch.setattr(catalog.shutil, "which", lambda name: None)
+    hits = catalog.lookup("docs", "board.pdf", "r55", page=2)["matches"]
+    assert [h["page"] for h in hits] == [2, 5]
+    assert "J1 pin 2 is R55" in hits[0]["excerpt"]
+    assert catalog.lookup("docs", "board.pdf", "r55", page=9)["matches"] == []
+    (tmp_path / "bad.pdf").write_bytes(b"not a pdf")
+    with pytest.raises(ValueError, match="Could not read bad.pdf"):
+        catalog.lookup("docs", "bad.pdf", "r55")
+
+
+def test_doctor_ignores_java_jlink(tmp_path, monkeypatch):
+    def program(folder, name):
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_text("")
+        (folder / name).chmod(0o755)
+
+    jdk = tmp_path / "jdk" / "bin"
+    program(jdk, "JLink")
+    monkeypatch.setattr(build, "segger_bases", lambda: [str(tmp_path / "programs")])
+    monkeypatch.setenv("PATH", str(jdk))
+    assert build.segger_jlink() is None
+    for version in ("JLink_V798", "JLink_V1012"):
+        segger = tmp_path / "programs" / "SEGGER" / version
+        program(segger, "JLinkExe")
+        program(segger, "JLinkGDBServerCLExe")
+    assert build.segger_jlink() == str(
+        tmp_path / "programs" / "SEGGER" / "JLink_V1012" / "JLinkExe"
+    )
+    onpath = tmp_path / "onpath"
+    program(onpath, "JLinkExe")
+    program(onpath, "JLinkGDBServerCLExe")
+    monkeypatch.setenv("PATH", os.pathsep.join([str(jdk), str(onpath)]))
+    assert build.segger_jlink() == str(onpath / "JLinkExe")
 
 
 def test_static_console_clock(tmp_path):
