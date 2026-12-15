@@ -6,7 +6,7 @@ from pathlib import Path
 
 import click
 
-from . import catalog, environment, evidence, library, nxp, workspace
+from . import catalog, debug, environment, evidence, library, nxp, quality, workspace
 from . import sdk as project_sdks
 from .board import check_board
 from .build import build, doctor
@@ -48,6 +48,9 @@ def new(name, parent):
     emit(workspace.scaffold(name, parent))
 
 
+FILE_PATH = click.Path(exists=True, dir_okay=False, path_type=Path)
+
+
 @cli.group("library")
 def library_commands():
     """Read project documents and selected shared references."""
@@ -65,6 +68,68 @@ def list_documents():
 def search_documents(term, limit):
     """Find literal labels with short excerpts and PDF page numbers."""
     emit(library.search(term, limit))
+
+
+@library_commands.command("index")
+@click.option("--budget", default=240, type=click.IntRange(10, 1800), help="Seconds per run")
+def index_documents(budget):
+    """Build the page index of all references. Rerun to continue a large manual."""
+    emit(library.index_documents(budget))
+
+
+@library_commands.command("status")
+def index_status():
+    """Show indexed documents, coverage and pages that need OCR."""
+    emit(library.index_status())
+
+
+@library_commands.command("query")
+@click.argument("terms")
+@click.option("--top", default=8, type=click.IntRange(1, 50))
+@click.option("--any", "any_term", is_flag=True, help="Match any term instead of all terms")
+@click.option("--role", type=click.Choice(sorted(library.ROLES)))
+def query_documents(terms, top, any_term, role):
+    """Rank indexed pages by search terms."""
+    emit(library.query(terms, top, any_term, role))
+
+
+@library_commands.command("outline")
+@click.argument("doc")
+@click.option("--grep")
+@click.option("--max", "limit", default=200, type=click.IntRange(1, 5000))
+def outline_document(doc, grep, limit):
+    """Show the bookmarks of one indexed document with their pages."""
+    emit(library.outline(doc, grep, limit))
+
+
+@library_commands.command("page")
+@click.argument("doc")
+@click.argument("number", type=click.IntRange(1))
+@click.option("--to", "last", type=click.IntRange(1), help="Last page, at most 5 pages")
+def read_page(doc, number, last):
+    """Read one indexed page, or up to five."""
+    emit(library.page(doc, number, last))
+
+
+@library_commands.command("cite")
+@click.argument("doc")
+@click.argument("number", type=click.IntRange(1))
+def cite_page(doc, number):
+    """Confirm that a document and page exist before citing them."""
+    result = library.cite(doc, number)
+    emit(result)
+    if not result["valid"]:
+        raise click.ClickException("Invalid citation")
+
+
+@library_commands.command("check-citations")
+@click.argument("files", nargs=-1, required=True, type=FILE_PATH)
+def check_citations(files):
+    """Check every doc and page citation in JSON files against the index."""
+    result = library.check_citations(files)
+    emit(result)
+    if not result["passed"]:
+        raise click.ClickException("Citations reference missing documents or pages")
 
 
 @cli.command()
@@ -380,6 +445,200 @@ def capture(name, port, baud, seconds, operator, confirm_flashed, send_echo8):
             workspace.refresh(root, brief, evidence.status(root, brief))
         if brief.checks:
             evidence.render(root, brief)
+
+
+@cli.command()
+@click.option("--hfsr", help="HardFault status register (0x... or decimal)")
+@click.option("--cfsr", help="Configurable fault status register")
+@click.option("--bfar", help="BusFault address register")
+@click.option("--mmfar", help="MemManage fault address register")
+@click.option("--sfsr", help="SecureFault status register (Armv8-M)")
+@click.option("--sfar", help="SecureFault address register (Armv8-M)")
+@click.option("--xpsr", help="xPSR at the halt")
+@click.option("--lr", help="EXC_RETURN in LR at fault entry")
+@click.option(
+    "--stacked",
+    nargs=8,
+    metavar="R0 R1 R2 R3 R12 LR PC xPSR",
+    help="The eight hardware-stacked words in order",
+)
+@click.option("--elf", type=FILE, help="The ELF that ran, to resolve the stacked PC and LR")
+def fault(hfsr, cfsr, bfar, mmfar, sfsr, sfar, xpsr, lr, stacked, elf):
+    """Decode Cortex-M fault registers read through the jlink MCP server. Offline only."""
+    registers = {
+        "hfsr": hfsr,
+        "cfsr": cfsr,
+        "bfar": bfar,
+        "mmfar": mmfar,
+        "sfsr": sfsr,
+        "sfar": sfar,
+        "xpsr": xpsr,
+        "lr": lr,
+    }
+    emit(debug.fault(registers, list(stacked) if stacked else None, elf))
+
+
+@cli.group("budget")
+def budget_commands():
+    """Bound each flash, triage and rebuild loop. State is kept in debug/ of the project."""
+
+
+milestone_option = click.option(
+    "--milestone", help="Keep a separate budget for this milestone, for example the role"
+)
+
+
+def show_budget(result):
+    emit(result)
+    if result["stop"]:
+        raise click.ClickException(
+            "Debug budget exhausted. Run budget summary, report to the user and wait for a decision"
+        )
+
+
+@budget_commands.command("start")
+@click.argument("name", required=False)
+@milestone_option
+@click.option("--max-iterations", default=5, type=click.IntRange(1, 50))
+@click.option("--max-minutes", default=15.0, type=click.FloatRange(0, 240, min_open=True))
+@click.option("--force-new", is_flag=True, help="Replace a stopped budget after the user decides")
+def budget_start(name, milestone, max_iterations, max_minutes, force_new):
+    """Create a budget. The clock starts at the first flash."""
+    root, _ = project(name)
+    show_budget(
+        debug.budget(
+            root,
+            "start",
+            milestone,
+            max_iterations=max_iterations,
+            max_minutes=max_minutes,
+            force_new=force_new,
+        )
+    )
+
+
+@budget_commands.command("iteration")
+@click.argument("name", required=False)
+@milestone_option
+@click.option("--pc", required=True, help="Faulting PC or symbol, or none without a fault")
+@click.option("--serial-tail", default="", help="The last console text seen")
+@click.option("--note", default="")
+def budget_iteration(name, milestone, pc, serial_tail, note):
+    """Record one failed flash, reset, triage or rebuild round."""
+    root, _ = project(name)
+    show_budget(
+        debug.budget(root, "iteration", milestone, pc=pc, serial_tail=serial_tail, note=note)
+    )
+
+
+def budget_command(command, text):
+    @click.argument("name", required=False)
+    @milestone_option
+    def handler(name, milestone):
+        root, _ = project(name)
+        show_budget(debug.budget(root, command, milestone))
+
+    handler.__doc__ = text
+    budget_commands.command(command)(handler)
+
+
+budget_command("flash", "Call before each flash through jlink. The first call starts the clock.")
+budget_command("check", "Call at the top of each iteration. Fails once the budget is spent.")
+budget_command("status", "Show the budget without changing it.")
+budget_command("summary", "Write the debug summary for the user.")
+
+
+@cli.group("clock")
+def clock_commands():
+    """Compare the core clock the board runs at with the brief's core clock target."""
+
+
+@clock_commands.command("addr")
+@click.argument("name", required=False)
+@click.option("--role")
+def clock_addr(name, role):
+    """Find SystemCoreClock in the built ELF for a jlink memory read."""
+    emit(debug.clock_addr(*project(name), role))
+
+
+@clock_commands.command("compare")
+@click.argument("name", required=False)
+@click.option("--role")
+@click.option("--hex", "hex_bytes", help='Four bytes as read, little endian, e.g. "80 D1 F0 08"')
+@click.option("--word", help="The 32-bit value, e.g. 0x08F0D180")
+@click.option("--hz", type=click.IntRange(0, 0xFFFFFFFF))
+def clock_compare(name, role, hex_bytes, word, hz):
+    """Check the value read at SystemCoreClock. Does not measure the crystal."""
+    result = debug.clock_compare(*project(name), role, hex_bytes, word, hz)
+    emit(result)
+    if result.get("errors"):
+        raise click.ClickException("Runtime core clock check failed. Inspect the clock layer")
+
+
+@cli.command()
+@click.argument("name", required=False)
+@click.option("--role")
+@click.option("--device", help="jlink device name, e.g. MCXN947_M33_0")
+@click.option("--core", help="Core folder name, e.g. cm33_core0")
+def svd(name, role, device, core):
+    """Find the CMSIS-SVD file for the jlink set_svd_path tool."""
+    emit(debug.svd(*project(name), role, device, core))
+
+
+@cli.command("quality")
+@click.argument("name", required=False)
+@click.option("--role")
+@click.option("--only", type=click.Choice(quality.GATES), help="Run one gate")
+@click.option(
+    "--file",
+    "files",
+    multiple=True,
+    help="Limit the stub scan to this firmware/ROLE-relative file. Repeatable.",
+)
+def run_quality(name, role, only, files):
+    """Run the stub scan, warning gate and registration check on the current build."""
+    result = quality.gate(*project(name), role, only, files)
+    emit(result)
+    if not result["passed"]:
+        raise click.ClickException("Quality gates failed. Fix the findings, rebuild and rerun")
+
+
+@cli.group("deviations")
+def deviation_commands():
+    """Guideline deviations in deviations/ROLE/deviations.md and their approvals."""
+
+
+@deviation_commands.command("list")
+@click.argument("name", required=False)
+@click.option("--role")
+def list_deviations(name, role):
+    """Show each record, its hash and whether the user approved it."""
+    result = quality.deviations(*project(name), role)
+    emit(result)
+    if not result["passed"]:
+        raise click.ClickException("Deviation records are malformed or not approved")
+
+
+@deviation_commands.command("approve")
+@click.argument("record")
+@click.argument("name", required=False)
+@click.option("--role")
+@click.option("--answer", required=True, help="The user's answer, verbatim")
+def approve_deviation(record, name, role, answer):
+    """Record the user's answer to one deviation, bound to its current text."""
+    emit(quality.approve(*project(name), record, answer, role))
+
+
+@cli.command("guidelines")
+@click.argument("name", required=False)
+@click.option("--file", "files", multiple=True, type=FILE, help="Extra guideline. Repeatable.")
+def resolve_guidelines(name, files):
+    """Join the NXP C guideline with the project's guidelines/ files. Later files win."""
+    root, _ = project(name)
+    result = quality.guidelines(root, files)
+    emit(result)
+    if not result["passed"]:
+        raise click.ClickException("A guideline file is missing, empty or listed twice")
 
 
 @cli.command()

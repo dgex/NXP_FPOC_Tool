@@ -161,6 +161,8 @@ def build(root, brief):
             dest = Path(tmp) / "app"
             args = west_args(target, (root / "firmware" / role).resolve(), dest)
             log = inside(logs, role + ".log")
+            commands = inside(out, role + ".compile_commands.json")
+            commands.unlink(missing_ok=True)
             with log.open("wb") as stream:
                 result = subprocess.run(
                     args,
@@ -177,6 +179,9 @@ def build(root, brief):
                 for line in lines
                 if re.match(r"^\s*[\w.-]+:\s+\d+\s+[KMG]?B\s+\d+\s+[KMG]?B", line)
             ][:24]
+            # The quality gates need CMake's source list after the build folder is gone.
+            if (dest / "compile_commands.json").is_file():
+                shutil.copyfile(dest / "compile_commands.json", commands)
             elfs = list(dest.glob("*.elf"))
             if result.returncode or len(elfs) != 1:
                 raise ValueError(f"{role} build failed or missing unique ELF. Inspect {log}")

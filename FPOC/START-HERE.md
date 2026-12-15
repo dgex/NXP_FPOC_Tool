@@ -40,7 +40,8 @@ The skill creates the folder and returns a link. By default the folder is `Proje
    > Use nxp-fpoc to start firmware for this project. Review my local documents, confirm the SDK release and workspace with me, check the wiring, then build the demo. Leave the board unprogrammed.
 
 3. Confirm the SDK release and local workspace when asked, even if setup already detected one. A compatible SDK needs west support. An IDE-only ZIP may be missing the required files. [NXP SDK Builder](https://mcuxpresso.nxp.com/)
-4. After a successful build, look for the ELF under `build/` and the compiler log under `logs/`. The agent reports the build result and any hardware questions still open.
+4. Review the build plan the agent shows: board, core, SDK, starting example, pins and wiring, behavior and test. Approve it or say what to change. Nothing is generated or built until you approve.
+5. After a successful build, look for the ELF under `build/` and the compiler log under `logs/`. The agent reports the build result and any hardware questions still open.
 
 ## Instructions for the agent
 

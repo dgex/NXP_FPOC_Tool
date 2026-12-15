@@ -76,7 +76,7 @@ def scaffold(name, parent):
             (root / file).parent.mkdir(exist_ok=True)
             (root / file).write_text("Read and follow AGENTS.md in this project root.\n", "utf8")
         (root / ".gitignore").write_text(
-            ".fpoc/*\n!.fpoc/workspace.json\nbuild/\nlogs/\nhardware/\ndocuments/\n"
+            ".fpoc/*\n!.fpoc/workspace.json\nbuild/\nlogs/\ndebug/\nchecks/\nhardware/\ndocuments/\n"
             "sdk.json\nevidence/\n*.zip\n",
             "utf8",
         )

@@ -10,6 +10,7 @@ from pathlib import Path
 import yaml
 
 from .catalog import inside
+from .staged import parse, run
 from .workspace import active
 
 FORMATS = {".pdf", ".txt", ".md", ".csv", ".rst"}
@@ -108,3 +109,96 @@ def search(term, limit):
                 if len(hits) >= limit:
                     return {"matches": hits, "capped": True, "no_text": unreadable}
     return {"matches": hits, "capped": False, "no_text": unreadable}
+
+
+# Page index from the unmodified NXP inputs_index.py. Derived data stays in .fpoc/.
+INDEX = "board-inputs/inputs_index.py"
+ROLES = {"hardware": "hardware", "documents": "documents", "shared": "shared"}
+
+
+def _index(args, timeout=60):
+    return run(INDEX, ["--out", str(Path(".fpoc").resolve()), *args], timeout=timeout)
+
+
+def index_documents(budget=240):
+    """Page-index every reference. Unchanged files are skipped. Rerun to continue."""
+    groups = {}
+    for name, path in references().items():
+        groups.setdefault(ROLES[name.split("/", 1)[0]], []).append(str(path))
+    if not groups:
+        raise ValueError("No references in hardware/, documents/ or documentation.shared")
+    results = {}
+    for role, files in sorted(groups.items()):
+        code, text, _ = _index(
+            ["build", *files, "--role", role, "--budget-seconds", str(budget)],
+            timeout=budget + 120,
+        )
+        if code == 3:
+            raise ValueError("pypdf is missing. Run the installer to restore dependencies")
+        results[role] = {**parse(text), "complete": code != 4}
+    done = all(r["complete"] for r in results.values())
+    return {
+        "roles": results,
+        "complete": done,
+        "next": "Run library index again to continue" if not done else "Use library query",
+    }
+
+
+def index_status():
+    return parse(_index(["status"])[1])
+
+
+def query(terms, top=8, any_term=False, role=None):
+    args = ["search", terms, "--top", str(top)]
+    if any_term:
+        args.append("--any")
+    if role:
+        args += ["--role", role]
+    _, text, _ = _index(args)
+    hits = []
+    for line in text.splitlines():
+        if line.startswith("HIT["):
+            fields = dict(item.split("=", 1) for item in line.split("]=", 1)[1].split(" ", 2))
+            hits.append({"doc": fields["doc"], "page": int(fields["page"]), "file": fields["file"]})
+        elif line.startswith("  SNIPPET: ") and hits:
+            hits[-1]["snippet"] = line[len("  SNIPPET: ") :]
+    return {"query": terms, "hits": hits}
+
+
+def outline(doc, grep=None, limit=200):
+    args = ["outline", "--doc", doc, "--max", str(limit)]
+    if grep:
+        args += ["--grep", grep]
+    return parse(_index(args)[1])
+
+
+def page(doc, number, last=None):
+    args = ["page", "--doc", doc, "--page", str(number)]
+    if last:
+        args += ["--to", str(last)]
+    code, text, _ = _index(args)
+    if code:
+        raise ValueError(text.strip().splitlines()[-1])
+    pages, current, body = [], None, None
+    for line in text.splitlines():
+        if line.startswith("PAGE_DOC="):
+            current = {"header": line[len("PAGE_DOC=") :]}
+        elif line == "PAGE_TEXT_BEGIN":
+            body = []
+        elif line == "PAGE_TEXT_END" and current is not None:
+            current["text"] = "\n".join(body)
+            pages.append(current)
+            current, body = None, None
+        elif body is not None:
+            body.append(line)
+    return {"pages": pages}
+
+
+def cite(doc, number):
+    code, text, _ = _index(["cite", "--doc", doc, "--page", str(number)])
+    return {**parse(text), "valid": code == 0}
+
+
+def check_citations(files):
+    code, text, _ = _index(["check-citations", *[str(Path(f).resolve()) for f in files]])
+    return {**parse(text), "passed": code == 0}
