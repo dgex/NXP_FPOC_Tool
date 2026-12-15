@@ -49,7 +49,7 @@ uv run --locked fpoc generate mcx-checked main
 
 Inspect the proposed pin_mux.c/.h and clock_config.c/.h under `output/mcx-checked/generated/main/` before integrating them. Compare initialization calls, core, additional pins, electrical settings and clock consumers. The workbench checks requested routes and clock targets against the exports. It leaves the working application and SDK unchanged. Generation does not design arbitrary PLL settings or automatically link candidates.
 
-**Validation boundary.** The installed 26.12 executable was tested offline with no cached processor data. The workbench rejected both incomplete exports. Successful live export still needs verification with those datasets. The generator adapter was also exercised using a fixture. See [validation results](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.13.0/FPOC/docs/VALIDATION.md).
+**Validation boundary.** The installed 26.12 executable was tested offline with no cached processor data. The workbench rejected both incomplete exports. Successful live export still needs verification with those datasets. The generator adapter was also exercised using a fixture. See [validation results](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.13.1/FPOC/docs/VALIDATION.md).
 
 ### Optional ChipDocs
 
