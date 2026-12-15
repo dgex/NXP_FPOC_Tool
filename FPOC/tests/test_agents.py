@@ -30,8 +30,8 @@ def test_agent_export_and_conflict(tmp_path, monkeypatch):
     assert len(list(skills.glob("*/SKILL.md"))) == 5
     exported = skills / "nxp-fpoc/SKILL.md"
     assert exported.read_text("utf8").startswith("---\nname: nxp-fpoc")
-    assert (ROOT / ".agents/skills/fpoc-fit/SKILL.md").as_uri() in exported.read_text("utf8")
-    assert (ROOT / "docs/SETUP.md").as_uri() + "#jlink" in exported.read_text("utf8")
+    assert "../" not in exported.read_text("utf8")
+    assert "the fpoc-fit skill" in exported.read_text("utf8")
     exported.write_text("user edits")
     with pytest.raises(ValueError, match="differ"):
         agents.prepare("generic", skills, tmp_path / "new.md", apply=True)
@@ -115,6 +115,13 @@ def test_vero_project_exact_skill_format(tmp_path, monkeypatch):
         assert re.fullmatch(r"[a-z]+(?:-[a-z]+)*", meta["name"])
         assert meta["name"] == path.parent.name
         assert meta["description"].strip()
+        # Vero format: ASCII only, a "when to use" trigger, and no links that
+        # leave the skill folder (they break in the global ~/.vero/skills copy).
+        assert body.isascii()
+        assert "Use " in meta["description"]
+        for target in re.findall(r"\]\(([^)]+)\)", body):
+            assert "://" in target or not target.startswith(("..", "/"))
+            assert "://" in target or (path.parent / target.split("#")[0]).is_file()
     monkeypatch.chdir(tmp_path)
     shutil.copytree(ROOT / ".agents", ".agents")
     shutil.copy(ROOT / "AGENTS.md", ".")
