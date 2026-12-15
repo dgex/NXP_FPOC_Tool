@@ -1,6 +1,6 @@
 # Choose an AI agent
 
-Extract **FPOC-Workbench-0.11.0.zip** and open the folder containing `install.py`. The package includes five skills, portable instructions, the local CLI and selected NXP components. Read the [NXP notice](../NXP-NOTICE.md) before use. Choose an approved client with workspace access. The command line can also run independently.
+Extract **FPOC-Workbench-0.11.1.zip** and open the folder containing `install.py`. The package includes five skills, portable instructions, the local CLI and selected NXP components. Read the [NXP notice](../NXP-NOTICE.md) before use. Choose an approved client with workspace access. The command line can also run independently.
 
 Use [the three prompts](../START-HERE.md) in order. The first verifies or installs only workspace skills. The second runs fpoc-installer. The third starts nxp-fpoc. If your host does not recognize a skill name, ask it to read the corresponding SKILL.md file directly.
 

@@ -30,7 +30,7 @@ For the firmware workflow, run `uv run --locked fpoc doctor`, then use `find`, `
 
 ### chipdocs
 
-This is the only shared service address in the distribution. Use the project-level Codex TOML or the MCP JSON for compatible clients. See [agent profiles](CLIENTS.md). Follow [NXP data and ChipDocs sign-in](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.0/FPOC/docs/NXP.md#chipdocs) when remote lookup is authorized. If unavailable, use approved local documentation and record which facts remain unverified.
+This is the only shared service address in the distribution. Use the project-level Codex TOML or the MCP JSON for compatible clients. See [agent profiles](CLIENTS.md). Follow [NXP data and ChipDocs sign-in](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.11.1/FPOC/docs/NXP.md#chipdocs) when remote lookup is authorized. If unavailable, use approved local documentation and record which facts remain unverified.
 
 ### mcuxpresso-tools
 
