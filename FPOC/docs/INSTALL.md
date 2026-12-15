@@ -1,4 +1,4 @@
-# Install FPOC Workbench 0.12.0 and build your first application
+# Install FPOC Workbench 0.13.0 and build your first application
 
 ## Install with a coding agent
 
@@ -11,7 +11,7 @@ Follow the manual steps 1–7 on a development computer. The first example build
 ## 1. Download and extract the package
 
 1. Review [the NXP notice](../NXP-NOTICE.md) and its license links before proceeding.
-2. Open [the 0.12.0 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.12.0) and select **FPOC-Workbench-0.12.0.zip** under Assets. The automatic GitHub source archives contain the repository checkout.
+2. Open [the 0.13.0 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.13.0) and select **FPOC-Workbench-0.13.0.zip** under Assets. The automatic GitHub source archives contain the repository checkout.
 3. Extract once into a short, writable location such as `C:/NXP/FPOC-Workbench` or `~/FPOC-Workbench`. Keep hidden directories. The selected NXP components are ready in `vendor/`. No Board Migrator download or installation is required.
 4. Open the folder containing **install.py**, **pyproject.toml** and **AGENTS.md** in your approved client. Open a terminal in that location. For a Git checkout, use the `FPOC/` subfolder.
 
@@ -97,7 +97,7 @@ python3 -B install.py --fetch-sdk --armgcc /opt/arm-gnu --apply
 - New SDK files go under `.local/fpoc-sdk/`. The isolated SDK Python environment lives in `.local/fpoc-west/`. An existing SDK is never overwritten. The SDK index and local paths reside in `.fpoc/`.
 - Project settings already point to ChipDocs. Sign in personally in the host when authorized. Codex users can run `codex mcp login chipdocs`. The installer cannot complete OAuth for you. The VS Code extension supplies `mcuxpresso-tools` only to compatible clients. Installing an extension does not guarantee that an independent Codex process sees its tools.
 - Vero Coder and GitHub Copilot use the `jlink` server registered by the VS Code extension. For agents outside VS Code, with `--configure-jlink`, FPOC checks the installed extension version and Node.js path, finds standalone.js, and appends a missing J-Link entry to `.codex/config.toml` for `--agent codex` or `.mcp.json` for compatible JSON clients. A detected Windows SEGGER location is passed to the server. Existing entries are preserved, conflicting entries stop setup, and changed settings have a backup under `.fpoc/`. Keep machine-specific changes out of Git. Reopen the client to load changes. See [client setup](SETUP.md#board-migrator-mcp-integrations) for nonstandard extension paths.
-- NXP Config Tools may still need [processor and board data](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/NXP.md#working-offline) for the exact version. The setup does not download private documents or contact a probe.
+- NXP Config Tools may still need [processor and board data](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.13.0/FPOC/docs/NXP.md#working-offline) for the exact version. The setup does not download private documents or contact a probe.
 
 ## 6. Verify the installation
 
@@ -136,6 +136,6 @@ uv run --locked fpoc build rt1170-checked
 uv run --locked fpoc status rt1170-checked
 ```
 
-The image is `output/rt1170-checked/build/display.elf`. See [display bring-up](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/RT1170.md) before any authorized hardware operation.
+The image is `output/rt1170-checked/build/display.elf`. See [display bring-up](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.13.0/FPOC/docs/RT1170.md) before any authorized hardware operation.
 
 Run init only once per project. On subsequent runs use status, edit the existing project and build again. If a build fails, inspect the first error in `output/NAME/build/ROLE.log`. For missing dependencies, rerun the preview. For a checksum error, restore the vendor directory from the same release. See [troubleshooting](../README.md#troubleshooting) for more help.

@@ -57,6 +57,10 @@ The tests exercise the CLI with a temporary SDK fixture, the project MCP configu
 
 The index recognized 1,812 example.yml files and skipped 221 files without usable board mappings or parseable metadata in the validation checkout. Use `uv run --locked fpoc find frdmmcxn947 "lpuart edma" --limit 1` to reproduce the context-size example. The CLI response was measured with wc -c and compared with examples/driver_examples/lpuart/edma_transfer/example.yml. This is a single query, with no measurement of billed tokens or end-to-end savings.
 
+## Quality gates and page index in 0.13.0, 15 December 2026
+
+A scratch workspace was created from examples/mcx-checked.json and built with west against SDK 26.09 for frdmmcxn947@cm33_core0. The unchanged seed passed the stub scan, warning gate and registration check. Then a TODO comment, an unused variable and an unregistered C file were added. After a rebuild each gate blocked on its own finding at the right file and line. A deviation record for the warning was listed as pending, approved through `deviations approve`, and then waived by the warning gate. Editing the record afterwards made it unbound. The page index was built over the FRDM-MCXN947 schematic PDF and a Markdown note. Ranked search found a resistor reference on page 7. A citation of page 999 was rejected. The automated suite covers the same paths with fixtures. The plan approval stop is agent guidance and has no automated test.
+
 ## J-Link MCP extension in VS Code agents, December 2026
 
 On the maintainer's work laptop, with the Klievan.jlink-mcp VS Code extension installed, both Vero Coder and GitHub Copilot listed the `jlink` tools without a separate MCP settings entry. This was reported by the user and was not repeated in the automated tests. Flashing through the server from these agents has not been recorded here.
