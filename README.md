@@ -1,6 +1,6 @@
 # NXP FPOC Tool: FPOC Workbench for MCX and i.MX RT
 
-[Download the ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.12.0/FPOC-Workbench-0.12.0.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.12.0) · [Install](#part-1-install-the-workbench-once-per-computer) · [Create a project](#part-2-create-and-build-your-first-fpoc) · [CLI reference](#use-the-cli-without-an-agent) · [Architecture](#architecture) · [Troubleshooting](#troubleshooting)
+[Download the ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.13.0/FPOC-Workbench-0.13.0.zip) · [Release and SHA-256](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.13.0) · [Install](#part-1-install-the-workbench-once-per-computer) · [Create a project](#part-2-create-and-build-your-first-fpoc) · [CLI reference](#use-the-cli-without-an-agent) · [Architecture](#architecture) · [Troubleshooting](#troubleshooting)
 
 **FPOC Workbench helps field application engineers turn a customer use case into a checked firmware build on an NXP evaluation kit, such as an EVK or FRDM board.** FPOC stands for fast proof of concept. You describe the demo to an AI coding agent. The agent picks a starting example from the MCUXpresso SDK and adapts it. A local command-line tool checks the board, pins and clocks, builds the firmware and records what was built.
 
@@ -48,7 +48,7 @@ Three parts work together. Each has a clear job.
 
 | Who | What it does | Example |
 | --- | --- | --- |
-| **You** | Describe the demo, choose the SDK and EVK, approve installs and hardware access | "Show a test pattern on the RT1170 EVKB display" |
+| **You** | Describe the demo, choose the SDK and EVK, approve installs, the build plan and hardware access | "Show a test pattern on the RT1170 EVKB display" |
 | **The coding agent and the five skills** | Make the choices: which example to start from, what code to write, which check to run next | Picks the MIPI display example and adapts it |
 | **The FPOC command-line tool (CLI)** | Does the repeatable work the same way every time: setup checks, pin and clock checks, project creation, builds and build records | `check` reports a pin conflict with the file and line |
 
@@ -86,29 +86,29 @@ flowchart TD
 
 ### Step 1: Download and verify the ZIP
 
-1. Open the [0.12.0 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.12.0).
-2. Under **Assets**, download **FPOC-Workbench-0.12.0.zip** and **FPOC-Workbench-0.12.0.zip.sha256**. Do not use the "Source code" archives: they contain the developer repository, not the package.
+1. Open the [0.13.0 release](https://github.com/dgex/NXP_FPOC_Tool/releases/tag/fpoc-v0.13.0).
+2. Under **Assets**, download **FPOC-Workbench-0.13.0.zip** and **FPOC-Workbench-0.13.0.zip.sha256**. Do not use the "Source code" archives: they contain the developer repository, not the package.
 3. Check that the download is complete and unchanged. Run the command for your system in the download folder.
 
    Linux:
 
    ```sh
-   sha256sum -c FPOC-Workbench-0.12.0.zip.sha256
+   sha256sum -c FPOC-Workbench-0.13.0.zip.sha256
    ```
 
    macOS:
 
    ```sh
-   shasum -a 256 -c FPOC-Workbench-0.12.0.zip.sha256
+   shasum -a 256 -c FPOC-Workbench-0.13.0.zip.sha256
    ```
 
    Windows PowerShell (compare the printed hash with the one in the `.sha256` file):
 
    ```powershell
-   (Get-FileHash .\FPOC-Workbench-0.12.0.zip -Algorithm SHA256).Hash
+   (Get-FileHash .\FPOC-Workbench-0.13.0.zip -Algorithm SHA256).Hash
    ```
 
-   On Linux and macOS you should see `FPOC-Workbench-0.12.0.zip: OK`. If the check fails, download the ZIP again.
+   On Linux and macOS you should see `FPOC-Workbench-0.13.0.zip: OK`. If the check fails, download the ZIP again.
 
 ### Step 2: Extract the ZIP
 
@@ -255,6 +255,8 @@ sequenceDiagram
     CLI->>SDK: Read examples and pin setup (read-only)
     Agent->>CLI: check the project brief
     CLI-->>Agent: Pass, or blocked with the file and line
+    Agent->>You: Build plan: board, pins, behavior and test
+    You->>Agent: Approve the plan, or ask for changes
     Agent->>CLI: init, then build
     CLI-->>Agent: ELF, log and build record
     Agent-->>You: Result, ELF path and open hardware questions
@@ -399,7 +401,7 @@ flowchart TD
 
 There is no fallback: the agent never runs JLinkExe, LinkServer, pyOCD or other flashing tools itself. Many FRDM boards and EVKs have an on-board **MCU-Link** probe instead of a SEGGER J-Link. The jlink MCP server drives it through its OpenOCD backend (`PROBE_TYPE=openocd`), which needs OpenOCD, is marked beta and has no RTT. For full support, switch the MCU-Link to J-Link firmware or use a SEGGER J-Link.
 
-If something fails on the bench, the agent uses `fpoc-debug` to find the first failure. See [RT1170 bring-up](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/RT1170.md) and [bench evidence](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/BENCH.md).
+If something fails on the bench, the agent uses `fpoc-debug` to find the first failure. See [RT1170 bring-up](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.13.0/FPOC/docs/RT1170.md) and [bench evidence](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.13.0/FPOC/docs/BENCH.md).
 
 ## Part 3: Everyday use
 
@@ -430,9 +432,9 @@ Always include the exact EVK variant, core, SDK release, what is connected and w
 | Try the CLI only | Python 3.11+, uv | [Smoke test](#smoke-test) |
 | Build the FRDM-MCXN947 UART example | SDK and build tools | [Build your first firmware](#build-your-first-firmware) |
 | Start your own FPOC | SDK and the demo you want | [Part 2](#part-2-create-and-build-your-first-fpoc) |
-| Check exact package balls and clocks | Nothing extra: data is included | [Pin and clock checks](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/ADVANCED.md#check-pins-clocks-and-wiring) |
-| Generate candidate pin and clock files | NXP Config Tools with device data | [Code generation](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/ADVANCED.md#generate-and-review-configuration-files) |
-| Drive a 720 × 1280 display | RT1170 EVKB, M7, RK055MHD091 panel | [Display example](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/ADVANCED.md#run-the-rt1170-display-example) |
+| Check exact package balls and clocks | Nothing extra: data is included | [Pin and clock checks](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.13.0/FPOC/docs/ADVANCED.md#check-pins-clocks-and-wiring) |
+| Generate candidate pin and clock files | NXP Config Tools with device data | [Code generation](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.13.0/FPOC/docs/ADVANCED.md#generate-and-review-configuration-files) |
+| Drive a 720 × 1280 display | RT1170 EVKB, M7, RK055MHD091 panel | [Display example](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.13.0/FPOC/docs/ADVANCED.md#run-the-rt1170-display-example) |
 
 ## Use the CLI without an agent
 
@@ -471,12 +473,20 @@ flowchart LR
 | `pin BOARD PAD` | Shows the package ball and signals for one pad |
 | `documents` / `trace` | Registers schematics, netlists and BOMs, then finds nets, parts and pages |
 | `cite` | Searches one document or SDK file |
+| `library index/status/query/outline/page/cite/check-citations` | Page-indexes project references in `.fpoc/`, then searches and reads them one page at a time and checks cited pages |
 | `check BRIEF` | Checks the brief against the SDK board port and NXP data before coding |
 | `init BRIEF --sdk PATH` | Records the SDK and copies the starting example into the project |
 | `build` | Compiles and records the ELF, log and build record |
 | `status` | Shows the firmware state and open issues |
 | `attach-sdk --sdk PATH` | Connects an SDK to an existing project (`--replace` for a moved SDK) |
 | `generate` | Stages a Config Tools candidate for review (never edits your code) |
+| `fault` | Decodes Cortex-M fault registers read through `jlink` and resolves the stacked PC and LR with `--elf` |
+| `budget start/flash/check/iteration/status/summary` | Limits each flash and debug loop (5 rounds, 15 minutes, no repeated signature), kept in `debug/` |
+| `clock addr` / `clock compare` | Finds `SystemCoreClock` in the ELF, then checks the value read from the board against the brief's `core: true` clock |
+| `svd` | Finds the SVD file for the `jlink` server's named register views |
+| `quality` | Runs the stub scan, compiler warning gate and build registration check on the current build, with reports in `checks/` |
+| `deviations list` / `deviations approve` | Lists guideline deviations in `deviations/ROLE/` and records the user's verbatim approval bound to each record's hash |
+| `guidelines` | Joins the NXP embedded C guideline with the project's `guidelines/` files into `checks/effective_guidelines.md` |
 | `schema` | Prints the project brief format |
 
 ### Smoke test
@@ -647,6 +657,8 @@ See [client setup](FPOC/docs/SETUP.md#board-migrator-mcp-integrations) for detai
 | Seed | [seeds.py](FPOC/fpoc/seeds.py) | Supported example layout, license marker and a separate application folder |
 | Compile | [build.py](FPOC/fpoc/build.py) | Toolchain, board sources actually compiled, and hashes of reviewed headers and ELF |
 | Resume | [evidence.py](FPOC/fpoc/evidence.py) | Latest recorded inputs, image identity and optional serial evidence |
+| Debug | [debug.py](FPOC/fpoc/debug.py) | Fault decoding, the debug budget, the runtime core clock and the SVD lookup, from verified NXP scripts |
+| Quality | [quality.py](FPOC/fpoc/quality.py) | Stubs, project warnings and unbuilt sources block; findings inherited from the seed do not; waivers need approved deviations |
 
 **Keeping the context small.** The CLI caches SDK metadata and keeps full compiler logs on disk. The agent looks up one pad or one function at a time and resumes from the brief and `status`, not from the whole SDK or conversation. This saves tokens. How much depends on the task and the agent.
 
@@ -667,7 +679,7 @@ See [client setup](FPOC/docs/SETUP.md#board-migrator-mcp-integrations) for detai
 | NXP data missing | Run `nxp`. If verification fails, restore `vendor/` from a clean copy of the same release. |
 | Schematic text missing | Install `pdftotext`, check the page numbers and look at scanned drawings yourself. |
 
-More help: [manual installation](FPOC/docs/INSTALL.md), [agent setup](FPOC/docs/CLIENTS.md), [workspace guide](FPOC/docs/WORKSPACES.md) and [validation history](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/VALIDATION.md).
+More help: [manual installation](FPOC/docs/INSTALL.md), [agent setup](FPOC/docs/CLIENTS.md), [workspace guide](FPOC/docs/WORKSPACES.md) and [validation history](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.13.0/FPOC/docs/VALIDATION.md).
 
 ## Maintenance and data handling
 
@@ -685,6 +697,6 @@ uv run --locked python tools/package.py
 
 The builder writes the ZIP and its SHA-256 file to `dist/`. Add new distributable files to [the file list](https://github.com/dgex/NXP_FPOC_Tool/blob/main/FPOC/tools/package-files.txt). SDK-specific tests are skipped when no SDK is available. Keep the NXP notice, agreement, addendum and software inventory with every copy.
 
-Advanced guides on GitHub: [pin, clock and wiring checks](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/ADVANCED.md) · [RT1170 bring-up](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/RT1170.md) · [bench evidence and handoff](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.12.0/FPOC/docs/BENCH.md)
+Advanced guides on GitHub: [pin, clock and wiring checks](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.13.0/FPOC/docs/ADVANCED.md) · [RT1170 bring-up](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.13.0/FPOC/docs/RT1170.md) · [bench evidence and handoff](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.13.0/FPOC/docs/BENCH.md)
 
 The design draws on [NXP Board Migrator](https://community.nxp.com/t5/Agentic-AI-Development/Getting-Started-with-Board-Migrator-Port-Your-Firmware-to-an-NXP/ta-p/2434886/jump-to/first-unread-message) and the [FRDM-MCXN947 UART routing example](https://github.com/dgex/FPOC_Benchmark/blob/main/docs/UART_PIN_ROUTE.md). This is an independent FAE workbench.
