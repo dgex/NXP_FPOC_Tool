@@ -1,6 +1,6 @@
 # NXP FPOC Tool: FPOC Workbench for MCX and i.MX RT
 
-[Download the ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.14.0/FPOC-Workbench-0.14.0.zip) · [Quick install](FPOC/START-HERE.md) · [Published releases](https://github.com/dgex/NXP_FPOC_Tool/releases) · [CLI reference](#use-the-cli-without-an-agent) · [Architecture](#architecture) · [Troubleshooting](#troubleshooting)
+[Download the ZIP](https://github.com/dgex/NXP_FPOC_Tool/releases/download/fpoc-v0.14.1/FPOC-Workbench-0.14.1.zip) · [Quick install](FPOC/START-HERE.md) · [Published releases](https://github.com/dgex/NXP_FPOC_Tool/releases) · [CLI reference](#use-the-cli-without-an-agent) · [Architecture](#architecture) · [Troubleshooting](#troubleshooting)
 
 **FPOC Workbench helps field application engineers turn a customer use case into a checked firmware build on an NXP evaluation kit, such as an EVK or FRDM board.** FPOC stands for fast proof of concept. You describe the demo to an AI coding agent. The agent picks a starting example from the MCUXpresso SDK and adapts it. A local command-line tool checks the board, pins and clocks, builds the firmware and records what was built.
 
@@ -65,12 +65,12 @@ The agent decides. The CLI checks and records. Nothing is installed, and no boar
 
 ## Part 1: Install the workbench (once per computer)
 
-Use the skills ZIP built with `python tools/package.py` or the matching release asset. A source archive contains development files. Verify the supplied SHA-256 using `sha256sum -c FPOC-Workbench-0.14.0.zip.sha256` or compare the PowerShell `Get-FileHash` result before installation.
+Use the skills ZIP built with `python tools/package.py` or the matching release asset. A source archive contains development files. Verify the supplied SHA-256 using `sha256sum -c FPOC-Workbench-0.14.1.zip.sha256` or compare the PowerShell `Get-FileHash` result before installation.
 
 1. Open the folder where you want to create projects in VS Code or your coding agent. Review the [NXP notice](FPOC/NXP-NOTICE.md), agreement and AI addendum before use.
 2. Give the agent the path to your ZIP and send this request.
 
-   > Install the skills of the package `<path>/FPOC-Workbench-0.14.0.zip` into my user skills folder. Copy all five folders directly from `skills/`, including scripts and references. Stop before installing dependencies.
+   > Install the skills of the package `<path>/FPOC-Workbench-0.14.1.zip` into my user skills folder. Copy all five folders directly from `skills/`, including scripts and references. Stop before installing dependencies.
 
 3. Restart the editor and reopen the same folder. Check for `nxp-fpoc`, `fpoc-installer`, `fpoc-fit`, `fpoc-firmware` and `fpoc-debug`.
 4. Run **`/fpoc-installer`**. Review each proposed installation. If the editor needs to reload, run the installer again afterwards.
@@ -117,7 +117,7 @@ Prefer the terminal? See [manual installation](FPOC/docs/INSTALL.md).
 
 #### If you will test on an EVK: set up J-Link
 
-As in Board Migrator, the agent programs and debugs the EVK **only** through the jlink MCP server. In Vero Coder and GitHub Copilot, the J-Link MCP extension for VS Code provides that server. No other MCP settings are needed. Tell fpoc-installer you plan hardware tests and it adds these to the plan:
+As in Board Migrator, the agent programs and debugs the EVK **only** through the jlink MCP server. GitHub Copilot uses native VS Code registration. Vero Coder 2.3.8 uses its own MCP settings. Tell fpoc-installer you plan hardware tests and it adds these to the plan:
 
 1. Install **Node.js 18 or newer** and the **SEGGER J-Link software**. On a Windows work laptop the MCUXpresso Installer can supply J-Link.
 2. Install the **J-Link MCP extension** from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=Klievan.jlink-mcp), or run:
@@ -126,14 +126,14 @@ As in Board Migrator, the agent programs and debugs the EVK **only** through the
    code --install-extension Klievan.jlink-mcp
    ```
 
-3. If J-Link is in a folder with a version number, such as `C:\Program Files\SEGGER\JLink_V<version>`, set the VS Code setting `jlinkMcp.jlink.installDir` to that folder. The agent can add this one setting for you after you approve.
+3. **Vero on Windows** – Approved dependency setup automatically registers `jlink` in Vero with `JLINK_INSTALL_DIR`. Vero launches the server after reload. Use `--no-configure-jlink` to skip registration. For an existing installation, see [repair steps](FPOC/docs/SETUP.md#jlink). **Copilot** – set `jlinkMcp.jlink.installDir` in VS Code for versioned SEGGER folders.
 4. Reload the VS Code window.
 
 ```mermaid
 flowchart LR
     N["Node.js 18+"] --> E["J-Link MCP extension<br/>in VS Code"]
     S["SEGGER J-Link software"] --> E
-    E -->|registers the jlink server| V["Vero Coder"]
+    E -->|standalone.js via vero_mcp_settings.json| V["Vero Coder"]
     E -->|registers the jlink server| C["GitHub Copilot"]
     V --> P["EVK probe"]
     C --> P
@@ -566,7 +566,7 @@ FPOC follows Board Migrator's rules for its three MCP servers. None is needed to
 
 | Server | Role | Required? | How it becomes available |
 | --- | --- | --- | --- |
-| `jlink` | Program, verify, reset and debug the EVK, with your authorization | **Required for flash and debug.** The agent has no other path to the board. | Node.js 18+, SEGGER J-Link and the [J-Link MCP extension](https://marketplace.visualstudio.com/items?itemName=Klievan.jlink-mcp). Vero Coder and Copilot find it automatically. Other agents: `--configure-jlink`. |
+| `jlink` | Program, verify, reset and debug the EVK, with your authorization | **Required for flash and debug.** The agent has no other path to the board. | Node.js 18+, SEGGER J-Link and the [J-Link MCP extension](https://marketplace.visualstudio.com/items?itemName=Klievan.jlink-mcp). Windows Vero setup registers it automatically. Copilot uses native registration. |
 | `chipdocs` | Check NXP documentation and hardware facts | Recommended. Local documents are used without it. | Personal sign-in at the shared NXP endpoint in [.mcp.json](FPOC/.mcp.json) or [.codex/config.toml](FPOC/.codex/config.toml) |
 | `mcuxpresso-tools` | Find SDKs, toolchains and examples, inspect linker scripts and images | Optional. The CLI covers SDK discovery and builds. | MCUXpresso for VS Code, in an agent that exposes its tools |
 
@@ -599,7 +599,7 @@ See [client setup](FPOC/docs/SETUP.md#board-migrator-mcp-integrations) for detai
 | Search finds metadata only | Check `local_cmake`. Install the missing SDK example, device and component repositories, then run `index`. |
 | Wrong board or core | Check EVK, EVKB or EVKC on the board label. Use the full target returned by `find`. |
 | Project already exists | Resume it with `status`. Use a new name for a separate experiment. |
-| The agent will not program the EVK | Ask the agent to run `check_setup`. If the jlink tools are missing, install the J-Link MCP extension and reload VS Code. If J-Link is not found, set `jlinkMcp.jlink.installDir`. If no probe is found, check the USB cable and probe type. See [J-Link setup](FPOC/docs/SETUP.md#jlink). |
+| The agent will not program the EVK | Ask the agent to run `check_setup`. If the jlink tools are missing, install the J-Link MCP extension and reload VS Code. For Vero check its own `jlink` entry and `JLINK_INSTALL_DIR`. For Copilot check `jlinkMcp.jlink.installDir`. If no probe is found, check the USB cable and probe type. See [J-Link setup](FPOC/docs/SETUP.md#jlink). |
 | Build failed | Open `logs/ROLE.log` (or `output/NAME/build/ROLE.log` for older projects) at the first error. |
 | Build is stale | Something changed: the brief, firmware, SDK, `hardware.yaml` or ELF. Review it and rebuild. |
 | NXP data missing | Run `nxp`. If verification fails, restore all five skills from a clean copy of the same release. |

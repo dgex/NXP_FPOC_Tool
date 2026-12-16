@@ -73,9 +73,9 @@ def test_invalid_settings_leave_original(tmp_path, monkeypatch):
 
 def test_jlink_installed_version(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    monkeypatch.setattr(setup, "program", lambda name: name)
+    monkeypatch.setattr(setup.shutil, "which", lambda name: name)
     monkeypatch.setattr(
-        setup, "run", lambda *a, **kw: SimpleNamespace(stdout="Klievan.jlink-mcp@0.8.0\n")
+        subprocess, "run", lambda *a, **kw: SimpleNamespace(stdout="Klievan.jlink-mcp@0.8.0\n")
     )
     for version in ("0.8.0", "0.8.01"):
         out = tmp_path / f".vscode/extensions/klievan.jlink-mcp-{version}/out/mcp/standalone.js"
@@ -196,3 +196,120 @@ def test_local_uv_reuse(tmp_path, monkeypatch):
     monkeypatch.setattr(setup, "run", lambda *a, **kw: pytest.fail("should reuse private uv"))
     setup.ensure_uv()
     assert Path(setup.program("uv")) == uv
+
+
+@pytest.fixture
+def vero_settings(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    monkeypatch.setenv("ProgramFiles", str(tmp_path / "Program Files"))
+    monkeypatch.delenv("ProgramFiles(x86)", raising=False)
+    path = tmp_path / "Code/User/globalStorage/ace-dma.vero-dev/settings/vero_mcp_settings.json"
+    path.parent.mkdir(parents=True)
+    for version in ("934b", "1012", "1100"):
+        folder = tmp_path / "Program Files/SEGGER" / f"JLink_V{version}"
+        folder.mkdir(parents=True)
+        (folder / "JLink.exe").touch()
+        if version != "1100":
+            (folder / "JLinkGDBServerCL.exe").touch()
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    script = tmp_path / ".vscode/extensions/klievan.jlink-mcp-0.8.0/out/mcp/standalone.js"
+    script.parent.mkdir(parents=True)
+    script.touch()
+    monkeypatch.setattr(
+        setup.shutil, "which", lambda name: {"node": "node.exe", "code": "code.cmd"}[name]
+    )
+    monkeypatch.setattr(
+        subprocess, "run", lambda *a, **kw: SimpleNamespace(stdout="klievan.jlink-mcp@0.8.0\n")
+    )
+    return path
+
+
+def test_vero_repair(vero_settings, tmp_path, capsys):
+    path = vero_settings
+    config = {"mcpServers": {"chipdocs": {"url": "private"}, "NXP-tools": {}}, "other": True}
+    original = json.dumps(config).encode()
+    path.write_bytes(original)
+    args = ["--agent", "vero", "--configure-jlink", "--agent-only"]
+    assert setup.main(args) == 0
+    preview = capsys.readouterr().out
+    assert str(path) in preview and "JLink_V1012" in preview and "private" not in preview
+    assert path.read_bytes() == original and list(path.parent.iterdir()) == [path]
+    assert setup.main([*args, "--apply"]) == 0
+    result = json.loads(path.read_bytes())
+    entry = result["mcpServers"].pop("jlink")
+    assert result == config
+    assert entry == {
+        "type": "stdio",
+        "command": "node.exe",
+        "args": [
+            str(tmp_path / ".vscode/extensions/klievan.jlink-mcp-0.8.0/out/mcp/standalone.js")
+        ],
+        "disabled": False,
+        "timeout": 60,
+        "env": {"JLINK_INSTALL_DIR": str(tmp_path / "Program Files/SEGGER/JLink_V1012")},
+    }
+    assert setup.main([*args, "--apply"]) == 0
+    assert [p.read_bytes() for p in path.parent.glob("*.bak-jlink-*")] == [original]
+    assert not Path(".mcp.json").exists()
+
+
+@pytest.mark.parametrize(
+    "before", [b"{", b"[]", b'{"mcpServers":[]}', b'{"mcpServers":{"jlink":{"disabled":true}}}']
+)
+def test_vero_preserves_conflicts(vero_settings, before):
+    vero_settings.write_bytes(before)
+    with pytest.raises(ValueError):
+        setup.vero_jlink.configure(apply=True)
+    assert vero_settings.read_bytes() == before
+    assert list(vero_settings.parent.iterdir()) == [vero_settings]
+
+
+@pytest.mark.parametrize("mode", ["default", "disabled", "custom", "missing"])
+def test_automatic_vero_setup(vero_settings, tmp_path, monkeypatch, capsys, mode):
+    Path("pyproject.toml").touch()
+    monkeypatch.setattr(setup, "WIN", True)
+    monkeypatch.setattr(setup, "program", lambda name: "ninja" if name == "ninja" else None)
+    monkeypatch.setattr(setup.agents, "prepare", lambda *args, **kwargs: 0)
+    monkeypatch.setattr(setup, "probe", lambda files: {"agent": [], "missing": [], "build": []})
+    monkeypatch.setattr(setup, "run", lambda *args, **kwargs: None)
+    monkeypatch.setattr(setup, "configure_sdk", lambda *args: None)
+    monkeypatch.setattr(setup, "ensure_uv", lambda: None)
+    monkeypatch.setattr(setup.environment, "load_paths", lambda: None)
+    for key in list(os.environ):
+        if key.startswith(("FPOC_", "MCUX_CONFIG_")) or key == "ARMGCC_DIR":
+            monkeypatch.delenv(key)
+    args = ["--auto", "--agent", "vero", "--sdk", str(tmp_path)]
+    if mode == "disabled":
+        args.append("--no-configure-jlink")
+    if mode == "missing":
+        monkeypatch.delenv("ProgramFiles")
+    original = (
+        b'{"mcpServers":{"jlink":{"disabled":true}}}' if mode == "custom" else b'{"mcpServers":{}}'
+    )
+    vero_settings.write_bytes(original)
+    assert setup.main(args) == 0
+    assert vero_settings.read_bytes() == original
+    preview = capsys.readouterr().out
+    assert setup.main([*args, "--apply"]) == 0
+    if mode == "default":
+        assert str(vero_settings) in preview
+        entry = json.loads(vero_settings.read_bytes())["mcpServers"]["jlink"]
+        assert entry["disabled"] is False and "autoApprove" not in entry
+    else:
+        assert vero_settings.read_bytes() == original
+        if mode != "disabled":
+            assert "registration skipped" in capsys.readouterr().out
+    assert not Path(".mcp.json").exists()
+
+
+def test_vero_extension_refresh(vero_settings):
+    entry = setup.vero_jlink.vero_entry()
+    old = {**entry, "args": [entry["args"][0].replace("0.8.0", "0.7.0")]}
+    for change in ({"disabled": True}, {"autoApprove": ["flash"]}, {"args": ["custom.js"]}):
+        assert not setup.vero_jlink.extension_update({**old, **change}, entry)
+    original = json.dumps({"mcpServers": {"jlink": old}}).encode()
+    vero_settings.write_bytes(original)
+    setup.vero_jlink.configure(apply=True)
+    assert json.loads(vero_settings.read_bytes())["mcpServers"]["jlink"] == entry
+    assert next(vero_settings.parent.glob("*.bak-jlink-*")).read_bytes() == original

@@ -11,8 +11,9 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-from . import agents, environment
+from . import agents, environment, vero_jlink
 from .vendor import Components
+from .vero_jlink import jlink_entry
 
 WIN = os.name == "nt"
 BIN = "Scripts" if WIN else "bin"
@@ -163,34 +164,6 @@ def install_windows(action):
         if not records or any(str(r["exitCode"]) != "0" for r in records):
             raise ValueError(f"Installer did not confirm all components of {PACKAGES[action]}")
         return any(r.get("envUpdate") is True for r in records)
-
-
-def jlink_entry(report):
-    node = program("node")
-    if not node:
-        raise ValueError("Node.js is missing. Install it and restart the shell")
-    code = program("code")
-    if not code:
-        raise ValueError("VS Code command not found")
-    out = run([code, "--list-extensions", "--show-versions"], capture_output=True, text=True).stdout
-    versions = re.findall(
-        r"^klievan\.jlink-mcp@([0-9]+(?:\.[0-9]+)+)$", out, re.IGNORECASE | re.MULTILINE
-    )
-    if len(versions) != 1:
-        raise ValueError("No unique installed version of Klievan.jlink-mcp")
-    base = Path.home() / ".vscode/extensions"
-    candidates = [
-        d / "out/mcp/standalone.js"
-        for d in base.glob("klievan.jlink-mcp-" + versions[0] + "*")
-        if d.name.removeprefix("klievan.jlink-mcp-").split("-")[0] == versions[0]
-        and (d / "out/mcp/standalone.js").is_file()
-    ]
-    if len(candidates) != 1:
-        raise ValueError("Cannot determine J-Link standalone.js. See docs/SETUP.md")
-    entry = {"command": node, "args": [str(candidates[0].resolve())], "required": False}
-    if report.get("segger"):
-        entry["env"] = {"JLINK_INSTALL_DIR": report["segger"]}
-    return entry
 
 
 def configure_mcp(entry=None):
@@ -368,6 +341,16 @@ def directory(value, variable):
     return None
 
 
+def register_vero(options, *, apply):
+    """Keep optional debugger setup independent of build dependencies."""
+    try:
+        vero_jlink.configure(apply=apply)
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        if options.configure_jlink:
+            raise
+        print(f"  Vero J-Link registration skipped: {exc}. See docs/SETUP.md#jlink.")
+
+
 def print_plan(report, sdk, west, arm, windows, options):
     print("Board Migrator 1.0.0 checks")
     print("  Build tools missing:", ", ".join(report["build"]) or "none")
@@ -388,14 +371,22 @@ def print_plan(report, sdk, west, arm, windows, options):
     print(
         "  Workspace actions: sync locked dependencies, verify included NXP components, index selected SDK."
     )
-    if options.configure_jlink:
+    if options.agent == "vero" and (WIN or options.configure_jlink):
+        if options.configure_jlink is False:
+            print("  Skipping Vero J-Link registration by request.")
+        elif options.configure_jlink and set(windows).intersection(("node", "jlink", "segger")):
+            print("  Vero will need Node, Klievan and SEGGER. Rerun setup after installation.")
+        else:
+            print("  Register J-Link in Vero user settings. Skip with --no-configure-jlink.")
+            register_vero(options, apply=False)
+    elif options.configure_jlink:
         target = ".codex/config.toml" if options.agent == "codex" else ".mcp.json"
         print(f"  Add verified J-Link launch settings to {target} if missing.")
     else:
         print(
             "  Flash and debug: the jlink MCP server is required before any hardware test."
-            " In VS Code (Vero Coder, GitHub Copilot) install Node.js 18+, SEGGER J-Link and"
-            " the Klievan.jlink-mcp extension. Other agents: add --configure-jlink."
+            " Install Node.js 18+, SEGGER J-Link and"
+            " the Klievan.jlink-mcp extension. Copilot uses native registration. Windows Vero setup includes registration."
         )
 
 
@@ -426,7 +417,7 @@ def main(argv=None):
     parser.add_argument(
         "--agent-only",
         action="store_true",
-        help="Check or export agent instructions without SDK setup",
+        help="Check or export skills, or repair Vero with --configure-jlink, without SDK setup",
     )
     destinations = parser.add_mutually_exclusive_group()
     destinations.add_argument(
@@ -454,8 +445,8 @@ def main(argv=None):
     )
     parser.add_argument(
         "--configure-jlink",
-        action="store_true",
-        help="Register the J-Link MCP server for agents outside VS Code",
+        action=argparse.BooleanOptionalAction,
+        help="Register J-Link (default during Windows Vero setup, optional for other clients)",
     )
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--sdk", type=Path, help="Trusted existing SDK workspace")
@@ -474,6 +465,8 @@ def main(argv=None):
         if args.agent != "vero":
             parser.error("--global-skills requires --agent vero")
         args.skills_dir = Path.home() / ".vero/skills"
+    if args.configure_jlink and args.agent == "copilot":
+        parser.error("Copilot uses the native J-Link MCP extension registration")
     if args.agent_only and any(
         (
             args.auto,
@@ -484,15 +477,21 @@ def main(argv=None):
             args.west_bin,
             args.armgcc,
             args.tools,
-            args.configure_jlink,
+            args.configure_jlink
+            and (args.agent != "vero" or args.skills_dir or args.instructions_file),
         )
     ):
-        parser.error("--agent-only supports only agent selection, exports and --apply")
+        parser.error(
+            "Use --agent-only for skill exports or a separate --agent vero --configure-jlink repair"
+        )
     print(
         "Includes selected NXP Board Migrator 1.0.0 sources under the NXP license and AI addendum. See NXP-NOTICE.md.",
         file=sys.stderr,
     )
     if args.agent_only:
+        if args.configure_jlink:
+            vero_jlink.configure(apply=args.apply)
+            return 0
         agents.prepare(args.agent, args.skills_dir, args.instructions_file, apply=args.apply)
         return 0
     files = source_files()
@@ -581,6 +580,8 @@ def main(argv=None):
             raise ValueError(
                 f"{action} still missing after installation. Check the installer and restart your shell"
             )
+    if args.agent == "vero" and (args.configure_jlink or (WIN and args.configure_jlink is None)):
+        register_vero(args, apply=True)
     ensure_uv()
     run(
         [
@@ -597,7 +598,7 @@ def main(argv=None):
         configure_sdk(sdk, west, arm)
     run(["uv", "run", "--locked", "fpoc", "doctor"])
     final = probe(files)
-    if args.configure_jlink:
+    if args.configure_jlink and args.agent != "vero":
         configure = configure_mcp if args.agent == "codex" else configure_json
         configure(jlink_entry(final))
     elif args.agent == "codex":

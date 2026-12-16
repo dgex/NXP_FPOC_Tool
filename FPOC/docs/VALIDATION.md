@@ -71,7 +71,7 @@ A scratch workspace was created from examples/mcx-checked.json and built with we
 
 ## J-Link MCP extension in VS Code agents, December 2026
 
-On the maintainer's work laptop, with the Klievan.jlink-mcp VS Code extension installed, both Vero Coder and GitHub Copilot listed the `jlink` tools without a separate MCP settings entry. This was reported by the user and was not repeated in the automated tests. Flashing through the server from these agents has not been recorded here.
+The December 16 Windows report supersedes the earlier Vero assumption. Vero Coder 2.3.8 lacked `jlink` despite a working Klievan 0.8.0 standalone server and native VS Code registration. The 0.14.1 tests simulate Windows Vero registration during dependency setup, opt-out, version selection, extension upgrades, backups and conflicts. A live Vero session still needs to confirm `check_setup`.
 
 ## RT1170 hardware run on 13 December 2026
 

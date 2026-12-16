@@ -5,7 +5,7 @@
 1. Open the folder where you want to create projects in VS Code or your coding agent. Review the [NXP notice](NXP-NOTICE.md), agreement and AI addendum before use.
 2. Give the agent the path to your ZIP and send this request.
 
-   > Install the skills of the package `<path>/FPOC-Workbench-0.14.0.zip` into my user skills folder. Copy all five folders directly from `skills/`, including scripts and references. Stop before installing dependencies.
+   > Install the skills of the package `<path>/FPOC-Workbench-0.14.1.zip` into my user skills folder. Copy all five folders directly from `skills/`, including scripts and references. Stop before installing dependencies.
 
 3. Restart the editor and reopen the same folder. Check for `nxp-fpoc`, `fpoc-installer`, `fpoc-fit`, `fpoc-firmware` and `fpoc-debug`.
 4. Run **`/fpoc-installer`**. Review each proposed installation. If the editor needs to reload, run the installer again afterwards.
@@ -26,7 +26,7 @@ For a skills-only request, complete steps 1 to 3 only. Use the named release ZIP
 
 ## Stage 2. Set up dependencies
 
-Follow fpoc-installer from the installed skills. Never accept license terms, sign in or access hardware on the user's behalf during setup. See [manual setup](docs/INSTALL.md).
+Follow fpoc-installer from the installed skills. On Windows, approved Vero dependency setup registers J-Link automatically when Node.js, SEGGER and the Klievan extension are available. Reload VS Code and ask Vero to list its jlink tools and run check_setup. Never accept license terms, sign in or access hardware on the user's behalf during setup. See [manual setup](docs/INSTALL.md).
 
 ## Stage 3. Start firmware
 

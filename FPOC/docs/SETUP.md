@@ -40,17 +40,24 @@ Enable MCUXpresso for VS Code from [NXP Semiconductors](https://marketplace.visu
 
 As in Board Migrator, the `jlink` MCP server is required for any flash, reset or runtime debug, and the agent has no other path to the board. It is not needed to install, check or build. FPOC uses the [J-Link MCP extension](https://marketplace.visualstudio.com/items?itemName=Klievan.jlink-mcp) ([source](https://github.com/klievan/jlink-mcp)).
 
-**VS Code agents (Vero Coder and GitHub Copilot).** The extension registers `jlink` inside VS Code, so these agents need no MCP settings file. Do not add `--configure-jlink` for them: a second entry is not needed and breaks when the extension updates.
+**Prerequisites for both clients**
 
 1. Install [Node.js](https://nodejs.org/en/download) 18 or newer and the [SEGGER J-Link software](https://www.segger.com/downloads/jlink/). On Windows the MCUXpresso Installer can supply J-Link (`--windows-tools segger node`).
 2. Install the extension from the Marketplace or with `code --install-extension Klievan.jlink-mcp` (`--windows-tools jlink` on Windows).
-3. If J-Link is installed in a versioned folder such as `C:\Program Files\SEGGER\JLink_V<version>`, the extension does not find it by itself. Set the VS Code user setting `jlinkMcp.jlink.installDir` to the newest such folder. fpoc-installer can add this one key after your approval, with a backup of `settings.json`.
 
-   ```json
-   "jlinkMcp.jlink.installDir": "C:\\Program Files\\SEGGER\\JLink_V<version>"
-   ```
+**Vero Coder 2.3.8 on Windows** reads `mcpServers` in `%APPDATA%\Code\User\globalStorage\ace-dma.vero-dev\settings\vero_mcp_settings.json`. A native VS Code entry or workspace `.mcp.json` alone does not register the server there. Open Vero once. Standard Windows dependency setup (`--auto --agent vero`) previews registration and enables it with `--apply` when prerequisites are available. Use `--no-configure-jlink` to skip it. Vero starts the server after reload. Missing prerequisites or conflicting settings produce a warning and leave build setup available. If its tool list lacks `jlink`, preview this repair from the folder containing `install.py`. It skips SDK setup and skill exports.
 
-4. Reload the VS Code window. Ask the agent to list its `jlink` tools and run `check_setup`. It reports the J-Link software, the connected probe and the target device. The agent sets the device per project with `set_device`.
+```powershell
+python -B install.py --agent vero --agent-only --configure-jlink
+```
+
+Check the displayed path and entry. After approval repeat with `--apply`. Add `--configure-jlink` to full setup to make registration errors fatal. The installer locates Node and the installed extension's `out/mcp/standalone.js`. It sets `JLINK_INSTALL_DIR` to the newest SEGGER folder under Program Files containing both JLink.exe and a J-Link GDB server. The Java linker on PATH is ignored.
+
+The repair saves a unique backup next to the existing settings and adds only `jlink` without automatic approvals. JSON formatting may change. If an existing entry differs, review it in Vero. After an extension update, rerun setup or the repair to refresh the versioned path. Only an otherwise matching entry in the same extensions directory is eligible. Disabled and customized entries are preserved.
+
+**GitHub Copilot** uses the extension's native VS Code registration. Skip `--configure-jlink`. For versioned SEGGER folders set `jlinkMcp.jlink.installDir` in VS Code user settings to the installed folder. Back up `settings.json` before editing.
+
+**Verify in the intended client.** Reload the VS Code window and open a new session. Ask it to list its `jlink` tools and run `check_setup`. Confirm that SEGGER software is found. A missing probe with the board disconnected or an unspecified device does not indicate a registration failure.
 
 **Probe types.** The default backend drives SEGGER J-Link, J-Link OB and J-Link EDU probes. MCU-Link, CMSIS-DAP and ST-Link probes use the server's OpenOCD backend (`PROBE_TYPE=openocd`), which needs OpenOCD, is marked beta and has no RTT. For full support, use a SEGGER probe or MCU-Link with J-Link firmware.
 
@@ -67,7 +74,7 @@ The path changes after extension updates, so rerun `--configure-jlink` after an 
 
 ### Upgrade from v0.3.0
 
-Use a fresh extraction or update the checkout and run `uv sync --locked`. If you manually added `fpoc-sdk` or `fpoc-lab` to a separate client configuration, remove those two entries and restart the client. No global agent settings are modified by the workbench. Keep your existing SDK, personal credentials and project backups outside the release ZIP.
+Use a fresh extraction or update the checkout and run `uv sync --locked`. If you manually added `fpoc-sdk` or `fpoc-lab` to a separate client configuration, remove those two entries and restart the client. Vero registration during approved Windows dependency setup changes the user settings described above. Keep your existing SDK, personal credentials and project backups outside the release ZIP.
 
 ## Local references and confidentiality
 

@@ -47,6 +47,7 @@ fpoc/debug.py
 fpoc/environment.py
 fpoc/evidence.py
 fpoc/installer.py
+fpoc/vero_jlink.py
 fpoc/library.py
 fpoc/nxp.py
 fpoc/panel/main.c

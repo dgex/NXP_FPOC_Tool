@@ -4,7 +4,7 @@ description: Diagnose MCX and i.MX RT build failures, boot stalls, Cortex-M exce
 license: See NXP-NOTICE.md for bundled NXP components
 compatibility: Windows, Linux or macOS with Python 3.11+ and the five FPOC skills. Hardware operations require J-Link MCP.
 metadata:
-  version: "0.14.0"
+  version: "0.14.1"
 allowed-tools: Bash(command:*) Read Write Glob Grep AskUserQuestion mcp__jlink__*
 ---
 
