@@ -14,6 +14,35 @@ from .project import digest, fingerprint, inside, load_json, save
 from .sdk import project_sdk
 
 
+def runner_settings(dest):
+    """Keep only device and core identifiers from the disposable SDK build."""
+    import yaml
+
+    path = dest / "runners.yaml"
+    if not path.is_file():
+        return {}
+    try:
+        data = yaml.safe_load(path.read_text("utf8"))
+    except (yaml.YAMLError, UnicodeError):
+        return {}
+    args = data.get("args") if isinstance(data, dict) else None
+    result = {}
+    for runner in ("jlink", "linkserver"):
+        values = args.get(runner) if isinstance(args, dict) else None
+        if not isinstance(values, list):
+            continue
+        for key in ("device", "core"):
+            prefix = "--" + key + "="
+            choices = [
+                arg[len(prefix) :]
+                for arg in values
+                if isinstance(arg, str) and arg.startswith(prefix)
+            ]
+            if len(choices) == 1 and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:+-]*", choices[0]):
+                result.setdefault(runner, {})[key] = choices[0]
+    return result
+
+
 def compiled_ports(dest, sdk, t):
     """Use CMake's actual source list, independent of log truncation or verbosity."""
     db = inside(dest, "compile_commands.json")
@@ -181,6 +210,7 @@ def build(root, brief):
         "sdk": version,
         "compiler": gcc.splitlines()[0],
         "images": {},
+        "runners": {},
         "ports": {},
         "headers": {},
         "memory": {},
@@ -220,6 +250,7 @@ def build(root, brief):
             elfs = list(dest.glob("*.elf"))
             if result.returncode or len(elfs) != 1:
                 raise ValueError(f"{role} build failed or missing unique ELF. Inspect {log}")
+            record["runners"][role] = runner_settings(dest)
             record["ports"][role] = compiled_ports(dest, sdk, target)
             record["headers"][role] = checked_headers(sdk, target, record["ports"][role])
             image = inside(out, role + ".elf")

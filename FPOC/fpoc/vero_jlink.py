@@ -91,7 +91,7 @@ def extension_update(previous, entry):
     )
 
 
-def configure(*, apply=False):
+def configure(*, apply=False, auto_entry=None):
     path = settings_path()
     print("Vero MCP settings:", path)
     if path.is_symlink() or path.parent.is_symlink():
@@ -103,13 +103,17 @@ def configure(*, apply=False):
     if not isinstance(config, dict) or not isinstance(config.get("mcpServers", {}), dict):
         raise ValueError("Invalid Vero MCP settings structure")  # noqa: TRY004
     servers = config.setdefault("mcpServers", {})
-    entry = vero_entry()
+    entry = (
+        {"type": "stdio", **auto_entry, "disabled": False, "timeout": 210}
+        if auto_entry
+        else vero_entry()
+    )
     print(json.dumps({"jlink": entry}, indent=2))
     if "jlink" in servers:
         if servers["jlink"] == entry:
             print("Vero jlink already configured.")
             return
-        if not extension_update(servers["jlink"], entry):
+        if auto_entry or not extension_update(servers["jlink"], entry):
             raise ValueError("Existing Vero jlink settings differ. Review the entry above manually")
         print("Refresh the Klievan extension path in the existing jlink entry.")
     if not apply:

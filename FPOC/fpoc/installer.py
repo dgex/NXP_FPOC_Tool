@@ -460,7 +460,21 @@ def main(argv=None):
         action="store_true",
         help="Choose missing build dependencies and fetch the SDK only when absent",
     )
+    parser.add_argument(
+        "--auto-probe",
+        action="store_true",
+        help="Register automatic USB backend selection as jlink after setup",
+    )
     args = parser.parse_args(argv)
+    if args.auto_probe and (
+        not args.agent_only
+        or args.configure_jlink is not None
+        or args.agent == "copilot"
+        or args.skills_dir
+        or args.instructions_file
+        or args.global_skills
+    ):
+        parser.error("Use --agent-only --auto-probe separately. Copilot uses native registration")
     if args.global_skills:
         if args.agent != "vero":
             parser.error("--global-skills requires --agent vero")
@@ -489,6 +503,24 @@ def main(argv=None):
         file=sys.stderr,
     )
     if args.agent_only:
+        if args.auto_probe:
+            python = Path.cwd() / ".venv" / BIN / PY
+            if not python.is_file():
+                raise ValueError("Finish dependency setup before registering automatic probes")
+            entry = {"command": str(python), "args": ["-I", "-m", "fpoc.probe_mcp"]}
+            if args.agent == "vero":
+                vero_jlink.configure(apply=args.apply, auto_entry=entry)
+            else:
+                path = ".codex/config.toml" if args.agent == "codex" else ".mcp.json"
+                print(path, "jlink", json.dumps(entry))
+                if args.apply:
+                    if args.agent == "codex":
+                        configure_mcp({**entry, "required": False})
+                    else:
+                        configure_json(entry)
+                else:
+                    print("Preview only. Repeat with --apply after approval.")
+            return 0
         if args.configure_jlink:
             vero_jlink.configure(apply=args.apply)
             return 0

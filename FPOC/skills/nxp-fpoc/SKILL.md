@@ -4,7 +4,7 @@ description: Create a new FPOC project or empty workspace by name, or start or r
 license: See NXP-NOTICE.md for bundled NXP components
 compatibility: Windows, Linux or macOS with Python 3.11+ and the five FPOC skills. Hardware operations require J-Link MCP.
 metadata:
-  version: "0.14.1"
+  version: "0.15.0"
 allowed-tools: Bash(command:*) Read Write Glob Grep AskUserQuestion mcp__chipdocs__* mcp__mcuxpresso-tools__* mcp__jlink__check_setup mcp__jlink__set_device
 ---
 
@@ -38,7 +38,7 @@ The installed toolkit root is `nxp-fpoc/scripts/` in the user skills directory. 
 5. On resume, offer the release and workspace recorded in `sdk.json`. After confirmation, run `python run.py attach-sdk --sdk "PATH"` for a missing attachment. Add `--replace` for a moved SDK or a reviewed manifest change. Rebuild and repeat required bench checks after reattachment or relevant dependency changes. Use a new project for another SDK release.
 6. Read `PROJECT.md`, `hardware.yaml` and the output of `python run.py status`. Run `check` before editing. Use `index`, `find BOARD QUERY` and `cite sdk RELATIVE_PATH TERM` with the attached read-only SDK. For legacy `output/NAME` projects, work from the toolkit, use the snapshot or attachment there, append NAME to project commands and `--project NAME` to discovery commands, and check `output/NAME/brief.json`.
 7. Use the fpoc-firmware skill to implement and compile the approved plan. On resume, show a plan for new or changed behavior as in step 4 and wait for approval before editing. If fit or build results force a different port, pin, clock or behavior, stop and ask for approval of the change. Load the fpoc-debug skill only on failure or for board bring-up. In `PROJECT.md` (legacy `NOTES.md`) keep the selected port, routing evidence, decisions and next unverified step in under ten lines. Skip raw logs.
-8. Before any hardware test ask "Is the EVK connected and do you authorize programming it? Answer Ready or Skip hardware testing." On Ready, confirm the client exposes the `jlink` MCP server and run its `check_setup` tool. Set the target device with its `set_device` tool from the brief. If `jlink` is missing or `check_setup` reports a blocker, stop hardware work, offer the fpoc-installer skill to complete the J-Link setup (read the `jlink` section of `docs/SETUP.md` under the toolkit root) and report the FPOC as build-only. Flash and debug only through `jlink`, following the fpoc-debug skill. Record the decision and the probe used in `PROJECT.md`.
+8. Before any hardware test ask "Is the EVK connected and do you authorize programming it? Answer Ready or Skip hardware testing." On Ready, run `python run.py probe` and follow fpoc-debug for the selected backend. Resolve missing or ambiguous USB probes first. Then confirm the client exposes the `jlink` MCP server and run its `check_setup` tool. Use the selected backend schema for `set_device` and match the role, board, core and serial. If `jlink` is missing or `check_setup` reports a blocker, stop hardware work, offer the fpoc-installer skill to complete the J-Link setup (read the `jlink` section of `docs/SETUP.md` under the toolkit root) and report the FPOC as build-only. Flash and debug only through `jlink`, following the fpoc-debug skill. Record the decision and the probe used in `PROJECT.md`.
 
 ## Report
 

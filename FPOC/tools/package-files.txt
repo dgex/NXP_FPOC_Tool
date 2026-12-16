@@ -52,6 +52,8 @@ fpoc/library.py
 fpoc/nxp.py
 fpoc/panel/main.c
 fpoc/panel/pattern.h
+fpoc/probes.py
+fpoc/probe_mcp.py
 fpoc/project.py
 fpoc/quality.py
 fpoc/rt1170.py

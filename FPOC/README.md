@@ -61,16 +61,16 @@ The agent decides. The CLI checks and records. Nothing is installed, and no boar
 | A coding agent with file and terminal access | GitHub Copilot, Vero Coder, Codex, Claude Code or Gemini CLI. See [agent setup](docs/CLIENTS.md). |
 | Disk space and network | About 2 GiB for the MCX and i.MX RT SDK subset, plus room for builds. First-time setup downloads files. |
 | An NXP evaluation kit and its probe | Only for the final test. You can install, check and build without a board, probe, ChipDocs login or Config Tools. |
-| For hardware tests: the J-Link MCP setup | The agent programs and debugs the EVK only through the **jlink MCP server**. It needs [Node.js](https://nodejs.org/en/download) 18 or newer, the [SEGGER J-Link software](https://www.segger.com/downloads/jlink/) and the [J-Link MCP extension](https://marketplace.visualstudio.com/items?itemName=Klievan.jlink-mcp) for VS Code. See [SDK and tool setup](#set-up-the-sdk-and-build-tools). |
+| For hardware tests: the J-Link MCP setup | The agent programs and debugs the EVK only through the **jlink MCP server**. For [automatic MCU-Link setup](docs/SETUP.md#automatic-probe-selection) use LinkServer. Stock J-Link needs [Node.js](https://nodejs.org/en/download) 18 or newer, the [SEGGER J-Link software](https://www.segger.com/downloads/jlink/) and the [J-Link MCP extension](https://marketplace.visualstudio.com/items?itemName=Klievan.jlink-mcp) for VS Code. See [SDK and tool setup](#set-up-the-sdk-and-build-tools). |
 
 ## Part 1: Install the workbench (once per computer)
 
-Use the skills ZIP built with `python tools/package.py` or the matching release asset. A source archive contains development files. Verify the supplied SHA-256 using `sha256sum -c FPOC-Workbench-0.14.1.zip.sha256` or compare the PowerShell `Get-FileHash` result before installation.
+Use the skills ZIP built with `python tools/package.py` or the matching release asset. A source archive contains development files. Verify the supplied SHA-256 using `sha256sum -c FPOC-Workbench-0.15.0.zip.sha256` or compare the PowerShell `Get-FileHash` result before installation.
 
 1. Open the folder where you want to create projects in VS Code or your coding agent. Review the [NXP notice](NXP-NOTICE.md), agreement and AI addendum before use.
 2. Give the agent the path to your ZIP and send this request.
 
-   > Install the skills of the package `<path>/FPOC-Workbench-0.14.1.zip` into my user skills folder. Copy all five folders directly from `skills/`, including scripts and references. Stop before installing dependencies.
+   > Install the skills of the package `<path>/FPOC-Workbench-0.15.0.zip` into my user skills folder. Copy all five folders directly from `skills/`, including scripts and references. Stop before installing dependencies.
 
 3. Restart the editor and reopen the same folder. Check for `nxp-fpoc`, `fpoc-installer`, `fpoc-fit`, `fpoc-firmware` and `fpoc-debug`.
 4. Run **`/fpoc-installer`**. Review each proposed installation. If the editor needs to reload, run the installer again afterwards.
@@ -115,7 +115,11 @@ Good to know:
 
 Prefer the terminal? See [manual installation](docs/INSTALL.md).
 
-#### If you will test on an EVK: set up J-Link
+#### Identify the onboard debugger
+
+Run `python run.py probe` to identify the USB probe and select a backend without connecting to the MCU. [Automatic probe setup](docs/SETUP.md#automatic-probe-selection) supports MCU-Link with factory CMSIS-DAP firmware through LinkServer, J-Link, OpenOCD and Black Magic. LinkServer provides flashing and register/backtrace snapshots. Confirm the serial and authorize hardware access before testing.
+
+#### Stock J-Link setup
 
 As in Board Migrator, the agent programs and debugs the EVK **only** through the jlink MCP server. GitHub Copilot uses native VS Code registration. Vero Coder 2.3.8 uses its own MCP settings. Tell fpoc-installer you plan hardware tests and it adds these to the plan:
 
@@ -316,16 +320,17 @@ Without that approval, the agent does not touch the board. Before programming, i
 flowchart TD
     Ask{"Agent asks: Ready,<br/>or Skip hardware testing?"}
     Ask -->|Skip| BuildOnly(["Build-only result.<br/>Runtime check reported as not done."])
-    Ask -->|Ready| J{"Does the agent have<br/>the jlink MCP server?"}
+    Ask -->|Ready| Detect["Identify USB probe and confirm serial"]
+    Detect --> J{"Does the agent have<br/>the jlink MCP server?"}
     J -->|No| Setup["Agent stops hardware work and offers<br/>to complete the J-Link setup"]
     Setup --> BuildOnly
     J -->|Yes| P{"Does check_setup<br/>see the probe?"}
     P -->|No| Check["Check the USB cable, probe drivers<br/>and probe type, then try again"]
     Check --> P
-    P -->|Yes| Flash["Flash through jlink, verify readback,<br/>then check the behavior"]
+    P -->|Yes| Flash["Flash through jlink, report verification<br/>coverage and check behavior"]
 ```
 
-There is no fallback: the agent never runs JLinkExe, LinkServer, pyOCD or other flashing tools itself. Many FRDM boards and EVKs have an on-board **MCU-Link** probe instead of a SEGGER J-Link. The jlink MCP server drives it through its OpenOCD backend (`PROBE_TYPE=openocd`), which needs OpenOCD, is marked beta and has no RTT. For full support, switch the MCU-Link to J-Link firmware or use a SEGGER J-Link.
+All target access stays inside the jlink MCP server. The automatic launcher prefers LinkServer for factory MCU-Link probes. The stock extension supports compatible CMSIS-DAP probes through its OpenOCD backend. Record any missing readback or runtime evidence explicitly.
 
 If something fails on the bench, the agent uses `fpoc-debug` to find the first failure. See [RT1170 bring-up](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.13.2/FPOC/docs/RT1170.md) and [bench evidence](https://github.com/dgex/NXP_FPOC_Tool/blob/fpoc-v0.13.2/FPOC/docs/BENCH.md).
 

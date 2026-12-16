@@ -244,6 +244,15 @@ def pin(board, pad):
     emit(nxp.device_pin(board, pad))
 
 
+@cli.command()
+@click.option("--serial", help="Exact USB probe serial")
+def probe(serial):
+    """Identify the debugger from OS USB metadata without connecting to the target."""
+    from .probes import detect
+
+    emit(detect(serial or os.getenv("FPOC_PROBE_SERIAL")))
+
+
 @cli.command("doctor")
 def inspect_tools():
     """Locate SDK and development tools."""

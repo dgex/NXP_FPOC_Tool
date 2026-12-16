@@ -4,7 +4,7 @@ description: Diagnose MCX and i.MX RT build failures, boot stalls, Cortex-M exce
 license: See NXP-NOTICE.md for bundled NXP components
 compatibility: Windows, Linux or macOS with Python 3.11+ and the five FPOC skills. Hardware operations require J-Link MCP.
 metadata:
-  version: "0.14.1"
+  version: "0.15.0"
 allowed-tools: Bash(command:*) Read Write Glob Grep AskUserQuestion mcp__jlink__*
 ---
 
@@ -18,7 +18,9 @@ Run shell commands yourself from the toolkit root or project workspace: the fold
 
 1. Use the current `build/ROLE.elf`, the matching SDK and the exact probe.
 2. The `jlink` MCP server is required for every target operation: connect, flash, reset, halt, memory and register reads and fault capture. There is no command-line fallback. Never run JLinkExe, LinkServer, pyOCD, OpenOCD or IDE scripts yourself.
-3. Start with the `check_setup` tool of `jlink`. For an MCU-Link, CMSIS-DAP or ST-Link probe, use the same server with its OpenOCD backend (`PROBE_TYPE=openocd`), which is beta and has no RTT.
+3. After authorization run `python run.py probe` for passive host USB inventory. On ambiguity ask for the exact serial. Never pick the first probe. For absent probes, missing dependencies or a mismatched backend, stay build-only and follow docs/SETUP.md#automatic-probe-selection. Confirm the matching `jlink` server with `check_setup` before target work.
+   - With fpoc-linkserver, call `set_device` with absolute project folder, role and serial. Compare the returned MCU:BOARD, core and SHA-256 with the approved build. For each authorized `flash` or `snapshot` supply that serial and sha256. Repeat selection for each operation. Snapshot attaches, halts and may resume on detach. Report readback and any unavailable checks as unverified. Do not assume other tools exist.
+   - With Klievan use the exact J-Link device from build/build.json runners or verified brief. For OpenOCD confirm the target config. Confirm the serial again before each access.
 4. If the client does not expose `jlink`, or `check_setup` reports a blocker: stop target work, report it and offer the fpoc-installer skill to complete the J-Link setup (the `jlink` section of `docs/SETUP.md` under the toolkit root). Until then, limit work to build failures and offline analysis of existing logs, ELF files and recorded fault data, and report the runtime check as not done.
 5. Check board, voltage, straps, core and reset mode before modifying software. Connect, flash or reset only within the user's hardware authorization. Flash writes replace the application. Match the probe serial and verify readback.
 

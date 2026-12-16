@@ -24,7 +24,7 @@ Configure replaces ignored `.fpoc/paths.json` and refreshes the index. Omit opti
 
 ## Board Migrator MCP integrations
 
-The workbench uses the three integrations listed in the Board Migrator 1.0.0 package under `docs/installation_guide.md`, section 5. As in Board Migrator, `chipdocs` and `mcuxpresso-tools` are recommended and `jlink` is required for flash and debug. Its `docs/ARCHITECTURE.md` shows the same three names. The skills run local checks and builds through `uv run --locked fpoc`. No Python MCP server runs in this workspace.
+The workbench uses the three integrations listed in the Board Migrator 1.0.0 package under `docs/installation_guide.md`, section 5. As in Board Migrator, `chipdocs` and `mcuxpresso-tools` are recommended and `jlink` is required for flash and debug. Its `docs/ARCHITECTURE.md` shows the same three names. The skills run local checks and builds through `uv run --locked fpoc`. The optional FPOC launcher provides the native MCU-Link backend under the same jlink server name.
 
 For the firmware workflow, run `uv run --locked fpoc doctor`, then use `find`, `cite`, `pin`, `trace`, `check`, `init`, `build` and `status` as described in the [tutorial](../README.md). Run commands from the workbench directory. For another working directory use `uv --directory /absolute/path/to/FPOC-Workbench run --locked fpoc doctor`.
 
@@ -36,7 +36,32 @@ This is the only shared service address in the distribution. Use the project-lev
 
 Enable MCUXpresso for VS Code from [NXP Semiconductors](https://marketplace.visualstudio.com/publishers/NXPSemiconductors) in a compatible host. Check the client tool list for `mcuxpresso-tools`. If exposed, use SDK repository, supported board and toolchain discovery before creating a project. It can also help inspect an ELF or linker script. Board Migrator supplies no universal standalone server URL or executable for this extension. A separate Codex session may lack access even when VS Code has the extension. In that case continue with the workbench CLI.
 
+### Automatic probe selection
+
+Connect the debug USB port and run `python run.py probe`. This reads host USB metadata without opening a port or connecting to the target. Check the reported serial, product, backend and missing software. A selected USB device does not prove target identity, voltage, driver access or flash support. Windows can report generic composite names. Unknown probes stay unselected.
+
+Finish dependency setup first. On Windows Vero use `--no-configure-jlink` during that step to avoid conflicting registrations. From the toolkit root preview the following, replacing codex with vero or the appropriate JSON client if needed.
+
+```sh
+python -B install.py --agent codex --agent-only --auto-probe
+```
+
+After approval repeat with `--apply`. This registers the toolkit Python launcher as `jlink`. Existing conflicting registrations require manual review. Copilot retains its native extension and can use the passive CLI result for manual configuration. Connect before starting the client. Restart the MCP server after changing probes or environment settings. Configure variables in the server environment.
+
+| USB identity | Selected backend | Requirements |
+|---|---|---|
+| MCU-Link CMSIS-DAP | Native LinkServer | NXP LinkServer and arm-none-eabi-objcopy on PATH. Optional arm-none-eabi-gdb or gdb-multiarch for snapshots |
+| J-Link including MCU-Link with SEGGER firmware | Klievan jlink | Node, VS Code CLI, extension and SEGGER software as below |
+| CMSIS-DAP or ST-Link | Klievan openocd | Node, VS Code CLI, extension, OpenOCD and board-specific OPENOCD_TARGET. Check flash support first |
+| Black Magic Probe | Klievan blackmagic | Node, VS Code CLI, extension and verified BMP_SERIAL_PORT |
+
+MCU-Link uses OpenOCD if LinkServer is absent and OPENOCD_TARGET is configured, or with FPOC_MCULINK_BACKEND=openocd. The launcher sets the interface. With multiple probes inspect `python run.py probe --serial SERIAL`. Set FPOC_PROBE_SERIAL for native LinkServer or physically isolate the intended probe for external backends. Never infer a target from the USB label alone.
+
+After hardware approval start with the exposed jlink `check_setup`. Native `set_device` accepts the absolute project directory, role and probe serial. Rebuild older projects to capture SDK runner metadata in build/build.json. Native `flash` converts the validated ELF to Intel HEX and loads it by serial. Native `snapshot` attaches to the runner core via LinkServer and GDB, captures registers and a backtrace and detaches. This may halt and resume execution. Each operation consumes one selection and requires the matching serial and sha256. No standalone reset, arbitrary memory access or independent flash readback is provided by this backend. Report these limits. Use a compatible external backend for full runtime debugging. Never issue probe commands directly.
+
 ### jlink
+
+For automatic routing including MCU-Link see [automatic probe selection](#automatic-probe-selection). The following describes stock SEGGER setup.
 
 As in Board Migrator, the `jlink` MCP server is required for any flash, reset or runtime debug, and the agent has no other path to the board. It is not needed to install, check or build. FPOC uses the [J-Link MCP extension](https://marketplace.visualstudio.com/items?itemName=Klievan.jlink-mcp) ([source](https://github.com/klievan/jlink-mcp)).
 

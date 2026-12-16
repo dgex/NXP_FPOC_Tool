@@ -78,3 +78,7 @@ The December 16 Windows report supersedes the earlier Vero assumption. Vero Code
 The EVKB M7 and RK055MHD091 test used SDK 26.09.00 with the 64 MB QuadSPI flash algorithm, pyOCD 0.47.0 and MCU-Link CMSIS-DAP. The flash readback matched the 45,764-byte application image. After a physical reset the operator confirmed the visible card and running counter. A live diagnostic recording at 115200 8N1 contained panel_init 1 and vblank counts 120, 240 and 360. Two subsequent reads gave 1560 and 1680. Only the first three counts are in the measurement window. This validates basic display bring-up. It does not establish refresh rate or touch performance.
 
 The raw recording SHA-256 was `36eb0c4bdd4a5a71d4ebe834d762808ceffb7108d3892362a1a151ed347ed34f`. An initial debugger reset did not boot the application. See the [RT1170 procedure](RT1170.md) for recovery. The successful window came from a direct pySerial recording. It was registered locally against the verified build after adding the reset-byte handling. No successful hardware result is preloaded in new projects.
+
+## 0.15.0 probe selection
+
+On Linux, passive USB discovery identified a FRDM-MCXN947 running MCU-Link CMSIS-DAP V3.165 and selected LinkServer. LinkServer was absent, so testing stopped before target access. Automated tests simulate routing, serial selection, board mismatch handling, MCP calls, flash and snapshot commands. Physical programming, readback and debugger attachment remain unverified.
